@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!--
+  배포 전 확인: 교사가 질문 문구와 해설 문구를 최종 검토하세요.
+  - 9주차 도구: 직각삼각형 O(0,0), A(W,0), B(0,H) 안의 직사각형 O, (x,0), P(x,y), (0,y). P는 빗변 AB 위의 점.
+    y = H(1 − x/W), S(x) = Hx − (H/W)x² = −(H/W)(x − W/2)² + WH/4, 0 ≤ x ≤ W.
+  - 범위: 2022 개정 공통수학1 [10공수1-02-06] 이차함수의 최대·최소. 미분·적분·행렬은 쓰지 않습니다.
+  - 이 파일 하나로 동작합니다(외부 요청은 Google Fonts와 KaTeX뿐이며, 막혀도 기본 글꼴로 표시됩니다).
+    외부 AI API를 쓰지 않고, 모든 숫자는 위 식에 직접 대입해 계산합니다.
+  - 실제 학생 이름·성적·연락처를 받지 않습니다. 제출이나 점수를 어디로도 보내거나 모으지 않습니다.
+    이 브라우저의 localStorage에는 W·H·선생님 별명·수업 제목만 남습니다(저장이 막힌 브라우저에서는 남지 않음).
+    예상·관찰 기록·관찰 메모·검토 체크는 저장하지 않으며, 조건(W, H)을 바꾸면 초기화됩니다.
+-->
+<meta name="description" content="직각삼각형의 가로 W와 세로 H를 바꾸며, 빗변 위의 점으로 만든 직사각형의 넓이가 가장 커지는 곳을 예상하고 그래프와 완전제곱식으로 확인해요.">
+<meta name="theme-color" content="#14122B">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314122B'/%3E%3Cpath d='M10 54 L54 54 L10 10 Z' fill='none' stroke='%238F8BFF' stroke-width='4'/%3E%3Crect x='10' y='32' width='22' height='22' fill='%23FF4FB0' opacity='.85'/%3E%3Ccircle cx='32' cy='32' r='5' fill='white'/%3E%3C/svg%3E">
+<title>삼각형 속 직사각형 — 9주차 최대·최소</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- 수식 글꼴(KaTeX). 못 불러와도 기본 수식 글꼴로 그대로 동작한다. -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer id="katexJs" src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<style>
+  :root{
+    --ink:#1D1C33;
+    --ink-soft:#514E72;
+    --paper:#F4F4FB;
+    --surface:#FFFFFF;
+    --line:#E4E2F1;
+    --violet:#5B3E9E;
+    --violet-fill:#6C48B8;
+    --violet-soft:#EFE8FA;
+    --amber:#A35A0B;
+    --amber-soft:#FBF0E1;
+    --green:#1F6B47;
+    --green-soft:#E3F3EA;
+    --pink-ink:#B0186E;      /* 밝은 바탕 위에서 읽히는 네온 분홍 */
+    --pink-soft:#FDE6F2;
+
+    /* 어두운 무대(도형·그래프) */
+    --stage:#14122B;
+    --stage-2:#1D1B3D;
+    --stage-line:rgba(255,255,255,0.08);
+    --stage-ink:#ECEAFF;
+    --stage-soft:#ABA7D9;
+    --neon:#FF4FB0;          /* 직사각형 · 현재 점 · 현재 넓이 */
+    --neon-cyan:#3EF0FF;     /* 짝 위치 W − x */
+    --neon-lime:#C8FF57;     /* 식으로 구한 최대점 */
+    --neon-amber:#FFC857;    /* 내 예상 */
+    --tri:#8F8BFF;
+
+    --radius:18px;
+    --font-display:'Gowun Batang', 'Nanum Myeongjo', serif;
+    --font-body:'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    --font-math:'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+  }
+
+  *{ box-sizing:border-box; }
+  [hidden]{ display:none !important; }
+
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--font-body);
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .app{ max-width:1120px; margin:0 auto; padding:12px 16px 40px; }
+  .narrow{ max-width:760px; margin-left:auto; margin-right:auto; }
+  .sr-only{
+    position:absolute; width:1px; height:1px; margin:-1px; padding:0;
+    overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
+  button, input, textarea, select{ font-family:inherit; font-size:inherit; color:inherit; }
+  button{ touch-action:manipulation; cursor:pointer; }
+  button:disabled{ cursor:not-allowed; }
+  :focus-visible{ outline:3px solid var(--violet-fill); outline-offset:2px; }
+
+  /* ---------- top ---------- */
+  .top{
+    background:linear-gradient(120deg, #2A2560 0%, #14122B 70%);
+    color:#fff;
+    border-radius:22px;
+    padding:22px 22px 20px;
+    margin-bottom:14px;
+    position:relative;
+    overflow:hidden;
+  }
+  .top::after{
+    content:''; position:absolute; right:-30px; bottom:-40px; width:200px; height:200px;
+    background:linear-gradient(135deg, transparent 49.5%, rgba(255,79,176,.35) 50%, transparent 51%),
+               linear-gradient(135deg, transparent 0 50%, rgba(143,139,255,.18) 50%);
+    pointer-events:none;
+  }
+  .top .eyebrow{ margin:0; font-size:13px; letter-spacing:0.03em; opacity:0.92; position:relative; z-index:1; }
+  .top h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:26px;
+    line-height:1.3;
+    margin:6px 0 8px;
+    text-wrap:balance;
+    position:relative; z-index:1;
+    overflow-wrap:anywhere;
+  }
+  .top .sub{ margin:0; font-size:14.5px; color:rgba(255,255,255,0.9); position:relative; z-index:1; max-width:640px; }
+
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:20px 18px 18px;
+    margin-bottom:14px;
+  }
+  .card h2{
+    font-size:18px; font-weight:600;
+    margin:0 0 4px;
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  }
+  .card h2 .no{
+    display:inline-grid; place-items:center;
+    width:26px; height:26px; border-radius:50%;
+    background:var(--violet-soft); color:var(--violet);
+    font-size:14px;
+  }
+  .tag{
+    font-size:12px; font-weight:600;
+    padding:2px 9px; border-radius:100px;
+    background:var(--amber-soft); color:var(--amber);
+  }
+  .tag.obs{ background:#E6F0FF; color:#1E4FA8; }
+  .tag.eqn{ background:var(--green-soft); color:var(--green); }
+  .card h3{ font-size:16px; font-weight:600; margin:18px 0 8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .lead{ margin:0 0 14px; color:var(--ink-soft); font-size:14.5px; }
+  .hint{ margin:8px 0 0; color:var(--ink-soft); font-size:13.5px; }
+
+  .katex{ font-size:1.08em; }
+  .m{ font-family:var(--font-math); white-space:nowrap; }
+  .mblock{ display:block; overflow-x:auto; overflow-y:hidden; padding:4px 0; }
+  .mblock .katex-display{ margin:0.3em 0; }
+
+  /* ---------- 설정 ---------- */
+  details.card > summary{
+    cursor:pointer; font-weight:600; font-size:16px; list-style:none;
+    display:flex; align-items:center; gap:8px;
+  }
+  details.card > summary::-webkit-details-marker{ display:none; }
+  details.card > summary::before{ content:'▸'; color:var(--violet); transition:transform .15s; }
+  details.card[open] > summary::before{ transform:rotate(90deg); }
+  .settings{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-top:14px; }
+  .field-label{ display:block; font-size:13.5px; font-weight:600; color:var(--ink-soft); margin-bottom:4px; }
+  .text-in{
+    width:100%; padding:10px 12px; border:1.5px solid var(--line); border-radius:10px; background:#fff;
+  }
+  .text-in:focus{ border-color:var(--violet-fill); outline:none; }
+  textarea.text-in{ min-height:84px; resize:vertical; line-height:1.5; }
+  .privacy{
+    margin:12px 0 0; padding:10px 12px; border-radius:10px;
+    background:var(--amber-soft); color:#6B3E07; font-size:13.5px;
+  }
+
+  /* ---------- 조건 ---------- */
+  .cond-row{ display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px; }
+  .stepper{
+    border:1.5px solid var(--line); border-radius:14px; padding:10px 12px;
+    display:grid; grid-template-columns:auto 1fr; align-items:center; gap:6px 12px;
+  }
+  .stepper .nm{ font-weight:600; grid-column:1 / -1; font-size:14.5px; }
+  .stepper .nm small{ font-weight:400; color:var(--ink-soft); }
+  .stepper .ctl{ display:flex; align-items:center; gap:8px; grid-column:1 / -1; }
+  .stepper button{
+    width:46px; height:46px; border-radius:12px; border:1.5px solid var(--line);
+    background:var(--violet-soft); color:var(--violet); font-size:22px; font-weight:600; line-height:1;
+  }
+  .stepper button:disabled{ opacity:.4; }
+  .stepper select{
+    flex:1; height:46px; border-radius:12px; border:1.5px solid var(--line);
+    font-size:20px; font-weight:600; text-align:center; background:#fff; padding:0 8px;
+    font-family:var(--font-math);
+  }
+  .model{
+    margin:12px 0 0; padding:10px 12px; background:var(--paper); border-radius:12px;
+    font-size:15px; line-height:1.9;
+  }
+  .notice{
+    margin:10px 0 0; padding:10px 12px; border-radius:10px; font-size:14px;
+    background:var(--green-soft); color:var(--green);
+  }
+
+  /* ---------- 무대 (도형 + 그래프) ---------- */
+  .stage{
+    background:var(--stage);
+    color:var(--stage-ink);
+    border-radius:22px;
+    padding:14px;
+    margin-bottom:14px;
+    box-shadow:0 10px 30px rgba(20,18,43,.18);
+  }
+  .panels{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+  @media (max-width:820px){ .panels{ grid-template-columns:minmax(0,1fr); } }
+  .panel{
+    background:var(--stage-2); border:1px solid var(--stage-line); border-radius:16px;
+    padding:12px 12px 10px; min-width:0; display:flex; flex-direction:column;
+  }
+  .panel-h{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:0 0 6px; }
+  .panel-h h2{ margin:0; font-size:16px; font-weight:600; color:var(--stage-ink); }
+  .panel-h .cap{ font-size:12.5px; color:var(--stage-soft); }
+  .panel svg{ width:100%; height:auto; display:block; user-select:none; -webkit-user-select:none; }
+  .scale-note{
+    margin:6px 0 0; font-size:12.5px; color:var(--stage-soft); line-height:1.5;
+    border-top:1px dashed var(--stage-line); padding-top:6px;
+  }
+  .scale-note b{ color:var(--neon-amber); font-weight:600; }
+
+  /* SVG 안쪽 */
+  .g-grid line{ stroke:var(--stage-line); stroke-width:1; }
+  .g-axis{ stroke:#6C68A6; stroke-width:1.5; }
+  .g-tick{ fill:var(--stage-soft); font-size:12px; font-family:var(--font-body); }
+  .g-lbl{ fill:var(--stage-ink); font-size:14px; font-family:var(--font-math); font-style:italic; }
+  .tri{ fill:rgba(143,139,255,0.10); stroke:var(--tri); stroke-width:2.5; stroke-linejoin:round; }
+  .rect{ fill:rgba(255,79,176,0.30); stroke:var(--neon); stroke-width:2.5; filter:drop-shadow(0 0 6px rgba(255,79,176,.75)); }
+  .rect-ghost{ fill:rgba(62,240,255,0.10); stroke:var(--neon-cyan); stroke-width:2; stroke-dasharray:6 5; }
+  .pt{ fill:#fff; stroke:var(--neon); stroke-width:4; filter:drop-shadow(0 0 7px var(--neon)); }
+  .pt-ghost{ fill:var(--stage-2); stroke:var(--neon-cyan); stroke-width:3; filter:drop-shadow(0 0 5px var(--neon-cyan)); }
+  .neon-txt{ fill:var(--neon); font-weight:600; font-size:13.5px; font-family:var(--font-body); paint-order:stroke; stroke:var(--stage-2); stroke-width:4px; }
+  .cyan-txt{ fill:var(--neon-cyan); font-weight:600; font-size:13px; font-family:var(--font-body); paint-order:stroke; stroke:var(--stage-2); stroke-width:4px; }
+  .area-txt{ fill:#fff; font-weight:600; font-size:14px; font-family:var(--font-body); paint-order:stroke; stroke:rgba(120,10,70,.9); stroke-width:4px; }
+  .drop{ stroke:var(--neon); stroke-width:1.5; stroke-dasharray:4 4; opacity:.9; }
+  .curve{ fill:none; stroke:#D9D6FF; stroke-width:2.5; }
+  .curve-glow{ fill:none; stroke:rgba(143,139,255,.35); stroke-width:8; }
+  .maxpt{ fill:var(--neon-lime); filter:drop-shadow(0 0 5px var(--neon-lime)); }
+  .max-txt{ fill:var(--neon-lime); font-size:12.5px; font-weight:600; font-family:var(--font-body); paint-order:stroke; stroke:var(--stage-2); stroke-width:4px; }
+  .pred{ stroke:var(--neon-amber); stroke-width:2; stroke-dasharray:7 5; }
+  .pred-txt{ fill:var(--neon-amber); font-size:12.5px; font-weight:600; font-family:var(--font-body); paint-order:stroke; stroke:var(--stage-2); stroke-width:4px; }
+  .degen-txt{ fill:var(--neon-amber); font-size:13px; font-weight:600; font-family:var(--font-body); }
+  .track{ stroke:transparent; stroke-width:34; stroke-linecap:round; cursor:grab; touch-action:none; }
+  .handle{ fill:transparent; cursor:grab; touch-action:none; }
+  .dragging .track, .dragging .handle{ cursor:grabbing; }
+  .plot-hit{ fill:transparent; cursor:crosshair; }
+
+  /* 예상(잠금) */
+  .lock{
+    flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px;
+    padding:10px 6px 8px; min-height:280px;
+  }
+  .lock .q{ margin:0; font-size:17px; font-weight:600; }
+  .lock .q-sub{ margin:0; font-size:13.5px; color:var(--stage-soft); }
+  .chips{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin:4px 0 2px; }
+  .chip{
+    display:flex; flex-direction:column; gap:0; text-align:left;
+    background:transparent; border:1.5px solid rgba(255,255,255,.18); color:var(--stage-ink);
+    border-radius:12px; padding:8px 11px; min-height:48px;
+  }
+  .chip small{ color:var(--stage-soft); font-size:12.5px; }
+  .chip[aria-checked="true"]{ border-color:var(--neon-amber); background:rgba(255,200,87,.12); box-shadow:0 0 0 1px var(--neon-amber) inset; }
+  .chip:focus-visible{ outline-color:var(--neon-amber); }
+  .open-btn{
+    margin-top:4px; align-self:flex-start;
+    background:var(--neon-amber); color:#2A1B00; border:0; border-radius:12px;
+    padding:12px 18px; font-weight:600; min-height:48px;
+  }
+  .open-btn:disabled{ background:#4A4766; color:#9C99BD; }
+  .pred-line{ margin:6px 0 0; font-size:13px; color:var(--neon-amber); }
+
+  /* 조작 막대 */
+  .controls{
+    margin-top:12px; display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:10px 14px; align-items:center;
+  }
+  @media (max-width:640px){ .controls{ grid-template-columns:minmax(0,1fr); } }
+  .slider-wrap label{ display:flex; justify-content:space-between; font-size:13.5px; color:var(--stage-soft); margin-bottom:2px; }
+  .slider-wrap label b{ color:var(--stage-ink); font-weight:600; }
+  input[type=range]{
+    width:100%; height:44px; background:transparent; accent-color:var(--neon);
+    -webkit-appearance:none; appearance:none; margin:0; touch-action:pan-y;
+  }
+  input[type=range]::-webkit-slider-runnable-track{ height:8px; border-radius:8px; background:linear-gradient(90deg, var(--neon) var(--fill,0%), #3A3766 var(--fill,0%)); }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:26px; height:26px; margin-top:-9px; border-radius:50%; background:#fff; border:4px solid var(--neon); box-shadow:0 0 10px var(--neon); }
+  input[type=range]::-moz-range-track{ height:8px; border-radius:8px; background:#3A3766; }
+  input[type=range]::-moz-range-progress{ height:8px; border-radius:8px; background:var(--neon); }
+  input[type=range]::-moz-range-thumb{ width:20px; height:20px; border-radius:50%; background:#fff; border:4px solid var(--neon); box-shadow:0 0 10px var(--neon); }
+  input[type=range]:focus-visible{ outline:3px solid var(--neon-amber); outline-offset:2px; border-radius:8px; }
+  .btns{ display:flex; gap:8px; flex-wrap:wrap; }
+  .sbtn{
+    border:1.5px solid rgba(255,255,255,.22); background:transparent; color:var(--stage-ink);
+    border-radius:12px; padding:10px 14px; min-height:46px; font-weight:500; font-size:15px;
+  }
+  .sbtn[aria-pressed="true"]{ border-color:var(--neon); color:#fff; background:rgba(255,79,176,.18); }
+  .sbtn.rec{ border-color:var(--neon); }
+  .sbtn:disabled{ opacity:.45; }
+  .sbtn:focus-visible{ outline-color:var(--neon-amber); }
+
+  .readouts{ margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+  .ro{
+    border:1.5px solid rgba(255,255,255,.16); border-radius:12px; padding:6px 12px; min-width:110px;
+    display:flex; flex-direction:column;
+  }
+  .ro .k{ font-size:12px; color:var(--stage-soft); }
+  .ro .v{ font-family:var(--font-math); font-size:21px; line-height:1.3; white-space:nowrap; }
+  .ro.neon{ border-color:var(--neon); box-shadow:0 0 14px rgba(255,79,176,.45), inset 0 0 10px rgba(255,79,176,.18); }
+  .ro.neon .v{ color:var(--neon); text-shadow:0 0 8px rgba(255,79,176,.6); }
+  .ro.cyan{ border-color:var(--neon-cyan); }
+  .ro.cyan .v{ color:var(--neon-cyan); }
+  .ro.lime{ border-color:rgba(200,255,87,.6); }
+  .ro.lime .v{ color:var(--neon-lime); }
+  .approx-note{ margin:8px 0 0; font-size:12.5px; color:var(--stage-soft); }
+  .pair-toggle{ display:flex; align-items:center; gap:8px; font-size:14px; color:var(--stage-ink); min-height:44px; cursor:pointer; }
+  .pair-toggle input{ width:20px; height:20px; accent-color:var(--neon-cyan); }
+
+  /* ---------- 표 ---------- */
+  .tbl-wrap{ overflow-x:auto; }
+  table.tbl{ width:100%; border-collapse:collapse; font-size:14.5px; }
+  .tbl th, .tbl td{ border-bottom:1px solid var(--line); padding:8px 8px; text-align:center; white-space:nowrap; }
+  .tbl th{ font-size:13px; color:var(--ink-soft); font-weight:600; background:var(--paper); }
+  .tbl td.num{ font-family:var(--font-math); font-size:16px; }
+  .tbl td.S{ color:var(--pink-ink); font-weight:600; }
+  .pair-badge{ display:inline-block; font-size:12px; padding:1px 8px; border-radius:100px; background:#DFFBFF; color:#06606B; font-family:var(--font-body); font-weight:600; }
+  .del{ border:0; background:transparent; color:var(--ink-soft); font-size:13px; text-decoration:underline; min-height:36px; padding:0 6px; }
+  .empty{ color:var(--ink-soft); font-size:14px; padding:10px 0; }
+
+  .row-btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .btn{
+    border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:10px 16px; min-height:46px; font-weight:500;
+  }
+  .btn.primary{ background:var(--violet-fill); border-color:var(--violet-fill); color:#fff; font-weight:600; }
+  .btn.primary:disabled{ background:#C9C3DE; border-color:#C9C3DE; }
+  .btn:disabled{ opacity:.6; }
+
+  /* ---------- 해설 ---------- */
+  .ex-block{ border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin:10px 0 0; }
+  .ex-block.obs{ border-left:5px solid #4C7FE0; }
+  .ex-block.eqn{ border-left:5px solid #2E9B68; }
+  .ex-block p{ margin:6px 0; }
+  .ex-block ol{ margin:6px 0; padding-left:22px; }
+  .ex-block li{ margin:8px 0; }
+  .keep{ background:var(--green-soft); border-radius:12px; padding:10px 14px; margin-top:10px; }
+  .keep ul{ margin:4px 0; padding-left:20px; }
+  .pred-fb{ background:var(--amber-soft); color:#5C3606; border-radius:12px; padding:10px 14px; margin-top:10px; }
+
+  /* ---------- 체크 ---------- */
+  .checks{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+  .checks label{ display:flex; gap:10px; align-items:flex-start; padding:8px 10px; border:1px solid var(--line); border-radius:12px; cursor:pointer; min-height:44px; }
+  .checks input{ width:20px; height:20px; margin-top:3px; accent-color:var(--violet-fill); flex:none; }
+
+  /* ---------- 수동 복사 ---------- */
+  .manual{ margin-top:12px; border:1.5px dashed var(--violet-fill); border-radius:12px; padding:12px; background:var(--violet-soft); }
+  .manual p{ margin:0 0 8px; font-size:14px; }
+  .manual textarea{ width:100%; min-height:180px; font-family:ui-monospace, Consolas, monospace; font-size:13px; }
+
+  .toast{
+    position:fixed; left:50%; bottom:max(18px, env(safe-area-inset-bottom)); transform:translateX(-50%);
+    background:#1D1C33; color:#fff; padding:10px 16px; border-radius:12px; font-size:14px;
+    max-width:calc(100% - 32px); box-shadow:0 8px 24px rgba(0,0,0,.25); z-index:20;
+  }
+  footer{ text-align:center; color:var(--ink-soft); font-size:13px; margin-top:20px; }
+
+  @media (min-width:600px){ .top h1{ font-size:30px; } }
+  @media (prefers-reduced-motion:reduce){ *{ transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <p class="eyebrow">초강스 에듀테크 LAB 9주차 · 중수 · 숫자 바꾸면 수업도 바뀐다 · 공통수학1 [10공수1-02-06] · <span id="nickTop">sunsky</span> 선생님</p>
+    <h1 id="titleTop">삼각형 크기를 바꿔도 그대로인 것은?</h1>
+    <p class="sub">직각삼각형 안에 빗변 위의 점 P로 직사각형을 만들어요. W와 H를 바꾸면서 넓이가 가장 커지는 곳을 예상하고, 그래프와 식으로 확인해요.</p>
+  </header>
+
+  <main>
+    <details class="card narrow" id="setCard">
+      <summary>수업 설정 <span class="tag">교사</span></summary>
+      <div class="settings">
+        <div>
+          <label class="field-label" for="nickIn">선생님 별명</label>
+          <input class="text-in" type="text" id="nickIn" maxlength="16" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label class="field-label" for="titleIn">수업용 제목</label>
+          <input class="text-in" type="text" id="titleIn" maxlength="40" autocomplete="off">
+        </div>
+      </div>
+      <p class="privacy">실제 학생 이름·성적·연락처는 이 화면 어디에도 넣지 마세요. 이 도구는 아무것도 제출하거나 모으지 않아요. <span id="storeMsg"></span></p>
+    </details>
+
+    <!-- ① 조건 -->
+    <section class="card narrow" aria-labelledby="hCond">
+      <h2 id="hCond"><span class="no">1</span>삼각형 크기 정하기</h2>
+      <p class="lead">가로 W, 세로 H를 2부터 12까지의 정수로 바꿔요. 바꾸면 예상·해설·관찰 기록·검토 체크가 처음으로 돌아가요.</p>
+      <div class="cond-row">
+        <div class="stepper" role="group" aria-labelledby="wNm">
+          <span class="nm" id="wNm">가로 W <small>(OA의 길이)</small></span>
+          <div class="ctl">
+            <button type="button" id="wDec" aria-label="W 1 줄이기">−</button>
+            <select id="wSel" aria-label="가로 W"></select>
+            <button type="button" id="wInc" aria-label="W 1 늘리기">+</button>
+          </div>
+        </div>
+        <div class="stepper" role="group" aria-labelledby="hNm">
+          <span class="nm" id="hNm">세로 H <small>(OB의 길이)</small></span>
+          <div class="ctl">
+            <button type="button" id="hDec" aria-label="H 1 줄이기">−</button>
+            <select id="hSel" aria-label="세로 H"></select>
+            <button type="button" id="hInc" aria-label="H 1 늘리기">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="model" id="modelLine"></div>
+      <p class="notice" id="resetNote" role="status" hidden></p>
+    </section>
+
+    <!-- ② 무대 -->
+    <section class="stage" aria-label="도형과 그래프">
+      <div class="panels">
+        <div class="panel" id="figPanel">
+          <div class="panel-h">
+            <h2>도형</h2>
+            <span class="cap" id="figCap"></span>
+          </div>
+          <svg id="fig" viewBox="0 0 420 380" role="img" aria-labelledby="figTitle">
+            <title id="figTitle">직각삼각형과 그 안의 직사각형</title>
+          </svg>
+          <p class="scale-note">점 P(분홍)를 빗변을 따라 끌어 보세요. 도형은 <b>가로·세로 같은 축척</b>이라 모양(비율)은 그대로지만, 화면에 맞춰 크기가 확대·축소돼요.</p>
+        </div>
+
+        <div class="panel" id="graphPanel">
+          <div class="panel-h">
+            <h2>넓이 그래프 <span style="font-family:var(--font-math);font-style:italic;font-weight:400">S(x)</span></h2>
+            <span class="cap" id="graphCap"></span>
+          </div>
+
+          <div class="lock" id="lockBox">
+            <p class="q">넓이 S가 가장 커지는 x는 어디일까요?</p>
+            <p class="q-sub">먼저 하나를 골라 예상한 뒤 그래프를 열어요. 틀려도 괜찮아요 — 그대로 진행할 수 있어요.</p>
+            <div class="chips" role="radiogroup" aria-label="최대 위치 예상" id="chips"></div>
+            <button type="button" class="open-btn" id="openBtn" disabled>예상 정하고 그래프 열기</button>
+          </div>
+
+          <div id="graphBox" hidden>
+            <svg id="graph" viewBox="0 0 420 380" role="img" aria-labelledby="graphTitle">
+              <title id="graphTitle">x에 따른 직사각형 넓이 S(x)의 그래프</title>
+            </svg>
+            <p class="pred-line" id="predLine"></p>
+            <p class="scale-note" id="scaleNote"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="slider-wrap">
+          <label for="xr"><span>x (OA 위의 위치) — 키보드 ← → 로도 움직여요</span><b id="xRange"></b></label>
+          <input type="range" id="xr" min="0" max="8" step="0.1" value="2">
+        </div>
+        <div class="btns">
+          <button type="button" class="sbtn" id="playBtn" aria-pressed="false">▶ 재생</button>
+          <button type="button" class="sbtn" id="flipBtn">x ↔ W − x</button>
+          <button type="button" class="sbtn rec" id="recBtn">지금 값 기록</button>
+        </div>
+      </div>
+
+      <div class="readouts" aria-live="off">
+        <div class="ro"><span class="k">가로 x</span><span class="v" id="roX"></span></div>
+        <div class="ro"><span class="k">세로 y</span><span class="v" id="roY"></span></div>
+        <div class="ro neon"><span class="k">넓이 S(x) = xy</span><span class="v" id="roS"></span></div>
+        <div class="ro cyan" id="roPairBox" hidden><span class="k">짝 위치 W − x 의 넓이</span><span class="v" id="roPair"></span></div>
+        <div class="ro lime" id="roMaxBox" hidden><span class="k">최대 넓이 (식으로 계산)</span><span class="v" id="roMax"></span></div>
+      </div>
+      <label class="pair-toggle"><input type="checkbox" id="pairChk"> 짝 위치 <span class="m">W − x</span> 도 함께 보기 (하늘색)</label>
+      <p class="approx-note">화면의 숫자는 소수 넷째 자리에서 반올림해 셋째 자리까지 보여 주는 <b>근삿값</b>이에요(반올림된 값은 ‘≈’로 표시). 정확한 값은 해설의 분수와 식으로 확인하세요.</p>
+      <p class="sr-only" id="srLive" aria-live="polite"></p>
+    </section>
+
+    <!-- ③ 관찰 기록 -->
+    <section class="card narrow" aria-labelledby="hObs">
+      <h2 id="hObs"><span class="no">2</span>관찰 기록 <span class="tag obs">관찰</span></h2>
+      <p class="lead">점을 여러 곳에 놓고 ‘지금 값 기록’을 눌러요. 넓이가 같은 기록이 나오면 하늘색 표시가 붙어요. 무엇이 그대로이고 무엇이 바뀌는지 적어 보세요.</p>
+      <div class="tbl-wrap">
+        <table class="tbl" id="recTbl">
+          <thead><tr><th scope="col">#</th><th scope="col">x</th><th scope="col">y</th><th scope="col">넓이 S</th><th scope="col">같은 넓이</th><th scope="col"><span class="sr-only">삭제</span></th></tr></thead>
+          <tbody id="recBody"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="recEmpty">아직 기록이 없어요.</p>
+      <label class="field-label" for="memoIn" style="margin-top:12px">관찰 메모 (이 화면에만 있고 어디에도 보내지 않아요)</label>
+      <textarea class="text-in" id="memoIn" maxlength="600" placeholder="예) x가 커지면 y는 줄어든다. 넓이가 같은 두 위치를 찾았다…"></textarea>
+      <div class="row-btns"><button type="button" class="btn" id="recClear">기록 비우기</button></div>
+    </section>
+
+    <!-- ④ 해설 -->
+    <section class="card narrow" aria-labelledby="hEx">
+      <h2 id="hEx"><span class="no">3</span>해설</h2>
+      <p class="lead" id="exLead">먼저 예상하고 그래프를 연 다음 해설을 볼 수 있어요.</p>
+      <div class="row-btns" style="margin-top:0"><button type="button" class="btn primary" id="exBtn" disabled>해설 공개</button></div>
+      <div id="exBox" hidden></div>
+    </section>
+
+    <!-- ⑤ 조건 비교 -->
+    <section class="card narrow" aria-labelledby="hCmp">
+      <h2 id="hCmp"><span class="no">4</span>조건을 바꿔 가며 비교 <span class="tag eqn">식으로 계산</span></h2>
+      <p class="lead">해설을 연 조건만 한 줄씩 쌓여요(조건을 바꿔도 지워지지 않아요). 세로줄을 따라 읽으며 “무엇이 그대로일까?”를 찾아 보세요.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th scope="col">W</th><th scope="col">H</th><th scope="col">최대일 때 x</th><th scope="col">x ÷ W</th><th scope="col">그때 y</th><th scope="col">최대 넓이</th><th scope="col">삼각형 넓이</th><th scope="col">최대 넓이 ÷ 삼각형 넓이</th></tr></thead>
+          <tbody id="cmpBody"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="cmpEmpty">아직 비교할 조건이 없어요.</p>
+      <div class="row-btns"><button type="button" class="btn" id="cmpClear">비교표 비우기</button></div>
+    </section>
+
+    <!-- ⑥ 검토 체크 -->
+    <section class="card narrow" aria-labelledby="hChk">
+      <h2 id="hChk"><span class="no">5</span>검토 체크</h2>
+      <p class="lead">스스로 확인한 것만 체크해요. 조건을 바꾸면 모두 풀려요.</p>
+      <ul class="checks" id="checks"></ul>
+    </section>
+
+    <!-- ⑦ 복사 -->
+    <section class="card narrow" aria-labelledby="hCopy">
+      <h2 id="hCopy"><span class="no">6</span>수업 정리 복사</h2>
+      <p class="lead">지금 조건·예상·관찰 기록·메모·체크를 글로 만들어 복사해요. 판서나 수업 노트에 붙여 쓰세요. 이름이나 점수는 들어가지 않아요.</p>
+      <div class="row-btns" style="margin-top:0">
+        <button type="button" class="btn primary" id="copyBtn">정리 글 복사</button>
+        <button type="button" class="btn" id="manualBtn">직접 복사할 칸 열기</button>
+      </div>
+      <div class="manual" id="manual" hidden>
+        <p id="manualMsg"></p>
+        <label class="sr-only" for="manualTa">복사할 정리 글</label>
+        <textarea id="manualTa" readonly></textarea>
+        <div class="row-btns" style="margin-top:8px"><button type="button" class="btn" id="manualClose">닫기</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>만든 사람: <span id="nickFoot">sunsky</span> · 외부 AI API 없이 브라우저에서 식에 직접 대입해 계산합니다.</footer>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const MINUS = '−';
+  const NS = 'http://www.w3.org/2000/svg';
+  const STORE = 'chogangs-week9-v1';
+  const DEFAULT_NICK = 'sunsky';
+  const DEFAULT_TITLE = '삼각형 크기를 바꿔도 그대로인 것은?';
+  const MIN = 2, MAX = 12;
+
+  /* ---------- 상태 ---------- */
+  const state = {
+    W: 8, H: 6,
+    x: 2,                 // 멈춰 있을 때는 0.1 단위
+    predict: null,        // 예상 선택지 key
+    graphOpen: false,
+    explained: false,
+    records: [],          // {x, y, S, xi}
+    checks: {},
+    showPair: false,
+    playing: false,
+    nick: DEFAULT_NICK,
+    title: DEFAULT_TITLE,
+    compare: []           // 해설을 연 조건들 (이 화면에서만)
+  };
+
+  /* ---------- 저장 (W, H, 별명, 제목만) ---------- */
+  let storeOk = false;
+  try { localStorage.setItem(STORE + '-t', '1'); localStorage.removeItem(STORE + '-t'); storeOk = true; } catch (e) { storeOk = false; }
+  function save(){
+    if (!storeOk) return;
+    try { localStorage.setItem(STORE, JSON.stringify({ W: state.W, H: state.H, nick: state.nick, title: state.title })); }
+    catch (e) { storeOk = false; renderStoreMsg(); }
+  }
+  function load(){
+    if (!storeOk) return;
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { d = null; }
+    if (!d || typeof d !== 'object') return;
+    if (Number.isInteger(d.W) && d.W >= MIN && d.W <= MAX) state.W = d.W;
+    if (Number.isInteger(d.H) && d.H >= MIN && d.H <= MAX) state.H = d.H;
+    if (typeof d.nick === 'string') state.nick = d.nick.slice(0, 16);
+    if (typeof d.title === 'string') state.title = d.title.slice(0, 40);
+  }
+  function renderStoreMsg(){
+    $('storeMsg').textContent = storeOk
+      ? 'W·H·별명·제목만 이 브라우저에 남아요. 예상·기록·메모·체크는 남지 않아요.'
+      : '이 브라우저에서는 저장이 막혀 있어서, 새로 고치면 설정이 처음으로 돌아가요.';
+  }
+
+  /* ---------- 수 ---------- */
+  function gcd(a, b){ a = Math.abs(a); b = Math.abs(b); while (b){ const t = a % b; a = b; b = t; } return a || 1; }
+  function F(n, d){ if (d === undefined) d = 1; if (d < 0){ n = -n; d = -d; } const g = gcd(n, d); return { n: n / g, d: d / g }; }
+  const isOne = f => f.n === 1 && f.d === 1;
+  function fTex(f){ const s = f.n < 0 ? '-' : ''; const a = Math.abs(f.n); return f.d === 1 ? s + a : s + '\\frac{' + a + '}{' + f.d + '}'; }
+  function fPlain(f){ const s = f.n < 0 ? MINUS : ''; const a = Math.abs(f.n); return f.d === 1 ? s + a : s + a + '/' + f.d; }
+  // 양수 계수 × 문자
+  function coefTex(f, v){ return isOne(f) ? v : (f.d === 1 ? f.n + v : '\\frac{' + f.n + '}{' + f.d + '}' + v); }
+  function coefPlain(f, v){ return isOne(f) ? v : (f.d === 1 ? f.n + v : '(' + f.n + '/' + f.d + ')' + v); }
+  // 괄호 앞 계수 (1이면 생략)
+  function kTex(f){ return isOne(f) ? '' : fTex(f); }
+  function kPlain(f){ return isOne(f) ? '' : (f.d === 1 ? '' + f.n : '(' + fPlain(f) + ')'); }
+
+  function round3(v){ return Math.round(v * 1000) / 1000; }
+  function num(v){
+    let r = round3(v); if (Object.is(r, -0)) r = 0;
+    return String(r).replace('-', MINUS);
+  }
+  const exact3 = v => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-7;
+  const eqSym = v => exact3(v) ? '=' : '≈';
+  const fmtX = v => (Math.round(v * 10) / 10).toFixed(1);
+
+  const yOf = x => state.H * (1 - x / state.W);
+  const SOf = x => state.H * x - (state.H / state.W) * x * x;
+  const maxS = () => state.W * state.H / 4;
+
+  /* ---------- 수식 ---------- */
+  function esc(s){ return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+  function M(t, plain, display){
+    if (window.katex){
+      try { return window.katex.renderToString(t, { throwOnError: false, displayMode: !!display }); } catch (e) { /* 대체 글꼴로 */ }
+    }
+    return '<span class="m">' + esc(plain) + '</span>';
+  }
+  const MD = (t, plain) => '<span class="mblock">' + M(t, plain, true) + '</span>';
+
+  /* ---------- 공지 / 토스트 ---------- */
+  let toastTimer = 0;
+  function toast(msg){
+    const t = $('toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+  }
+
+  /* ---------- 예상 선택지 ---------- */
+  const PRED = [
+    { k: 'q1', f: [1, 4], label: 'OA의 1/4 지점' },
+    { k: 't1', f: [1, 3], label: 'OA의 1/3 지점' },
+    { k: 'h',  f: [1, 2], label: 'OA의 1/2 지점' },
+    { k: 't2', f: [2, 3], label: 'OA의 2/3 지점' },
+    { k: 'q3', f: [3, 4], label: 'OA의 3/4 지점' },
+    { k: 'no', f: null,   label: '아직 모르겠어요' }
+  ];
+  const predX = p => p && p.f ? state.W * p.f[0] / p.f[1] : null;
+  const predObj = () => PRED.find(p => p.k === state.predict) || null;
+  function predText(withNum){
+    const p = predObj();
+    if (!p) return '아직 고르지 않음';
+    if (!p.f) return p.label;
+    const v = predX(p);
+    return p.label + (withNum ? ' (x ' + eqSym(v) + ' ' + num(v) + ')' : '');
+  }
+  function renderChips(){
+    const box = $('chips');
+    box.innerHTML = PRED.map(p => {
+      const sel = state.predict === p.k;
+      const v = predX(p);
+      const sub = p.f ? 'x = W×' + p.f[0] + '/' + p.f[1] + ' ' + eqSym(v) + ' ' + num(v) : '그래프를 보며 생각할게요';
+      return '<button type="button" class="chip" role="radio" data-k="' + p.k + '" aria-checked="' + sel + '" tabindex="' + (sel || (!state.predict && p.k === 'q1') ? 0 : -1) + '">' +
+        '<span>' + esc(p.label) + '</span><small>' + esc(sub) + '</small></button>';
+    }).join('');
+    $('openBtn').disabled = !state.predict;
+  }
+  $('chips').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    state.predict = b.dataset.k;
+    renderChips();
+    const nb = $('chips').querySelector('[data-k="' + state.predict + '"]'); if (nb) nb.focus();
+  });
+  $('chips').addEventListener('keydown', e => {
+    const keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
+    if (!keys.includes(e.key)) return;
+    e.preventDefault();
+    const i = Math.max(0, PRED.findIndex(p => p.k === state.predict));
+    const d = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : -1;
+    state.predict = PRED[(i + d + PRED.length) % PRED.length].k;
+    renderChips();
+    $('chips').querySelector('[data-k="' + state.predict + '"]').focus();
+  });
+  $('openBtn').addEventListener('click', () => {
+    if (!state.predict) return;
+    state.graphOpen = true;
+    renderLock();
+    buildGraph();
+    updateAll();
+    renderExplainGate();
+    $('srLive').textContent = '그래프를 열었어요. 내 예상: ' + predText(true);
+  });
+
+  function renderLock(){
+    $('lockBox').hidden = state.graphOpen;
+    $('graphBox').hidden = !state.graphOpen;
+    $('graphCap').textContent = state.graphOpen ? '0 ≤ x ≤ ' + state.W : '예상 먼저';
+    $('roMaxBox').hidden = !state.graphOpen;
+    $('predLine').textContent = state.graphOpen ? '점선(노랑) = 내 예상: ' + predText(true) + '  ·  연두 점 = 식으로 계산한 최대점' : '';
+  }
+
+  /* ---------- SVG 도우미 ---------- */
+  function el(tag, attrs, parent, text){
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function svgPoint(svg, evt){
+    const pt = svg.createSVGPoint();
+    pt.x = evt.clientX; pt.y = evt.clientY;
+    const m = svg.getScreenCTM();
+    return m ? pt.matrixTransform(m.inverse()) : { x: 0, y: 0 };
+  }
+  function clearSvg(svg){ Array.from(svg.childNodes).forEach(n => { if (n.nodeName !== 'title') svg.removeChild(n); }); }
+
+  /* ---------- 도형 ---------- */
+  const FIG = { w: 420, h: 380, l: 46, r: 30, t: 30, b: 54 };
+  let fig = null;   // 기하 + 동적 요소
+
+  function buildFigure(){
+    const svg = $('fig'); clearSvg(svg);
+    const W = state.W, H = state.H;
+    const aw = FIG.w - FIG.l - FIG.r, ah = FIG.h - FIG.t - FIG.b;
+    const s = Math.min(aw / W, ah / H);
+    const ox = FIG.l + (aw - W * s) / 2;
+    const oy = FIG.h - FIG.b - (ah - H * s) / 2;
+    const X = u => ox + u * s, Y = v => oy - v * s;
+
+    const grid = el('g', { class: 'g-grid' }, svg);
+    for (let i = 0; i <= W; i++) el('line', { x1: X(i), y1: Y(0), x2: X(i), y2: Y(H) }, grid);
+    for (let j = 0; j <= H; j++) el('line', { x1: X(0), y1: Y(j), x2: X(W), y2: Y(j) }, grid);
+    el('line', { class: 'g-axis', x1: X(0), y1: Y(0), x2: X(W) + 14, y2: Y(0) }, svg);
+    el('line', { class: 'g-axis', x1: X(0), y1: Y(0), x2: X(0), y2: Y(H) - 14 }, svg);
+    const every = s >= 22 ? 1 : 2;
+    for (let i = every; i <= W; i += every) el('text', { class: 'g-tick', x: X(i), y: Y(0) + 17, 'text-anchor': 'middle' }, svg, i);
+    for (let j = every; j <= H; j += every) el('text', { class: 'g-tick', x: X(0) - 8, y: Y(j) + 4, 'text-anchor': 'end' }, svg, j);
+    if (W % every) el('text', { class: 'g-tick', x: X(W), y: Y(0) + 17, 'text-anchor': 'middle' }, svg, W);
+    if (H % every) el('text', { class: 'g-tick', x: X(0) - 8, y: Y(H) + 4, 'text-anchor': 'end' }, svg, H);
+
+    el('polygon', { class: 'tri', points: [X(0), Y(0), X(W), Y(0), X(0), Y(H)].join(' ') }, svg);
+    const ghost = el('polygon', { class: 'rect-ghost' }, svg);
+    const rect = el('polygon', { class: 'rect' }, svg);
+    const areaTxt = el('text', { class: 'area-txt', 'text-anchor': 'middle' }, svg);
+
+    el('text', { class: 'g-lbl', x: X(0) - 14, y: Y(0) + 18, 'text-anchor': 'middle' }, svg, 'O');
+    el('text', { class: 'g-lbl', x: X(W) + 4, y: Y(0) - 8, 'text-anchor': 'start' }, svg, 'A');
+    el('text', { class: 'g-lbl', x: X(0) + 8, y: Y(H) - 6, 'text-anchor': 'start' }, svg, 'B');
+
+    const xMark = el('text', { class: 'neon-txt', 'text-anchor': 'middle' }, svg);
+    const yMark = el('text', { class: 'neon-txt', 'text-anchor': 'end' }, svg);
+    const ghostPt = el('circle', { class: 'pt-ghost', r: 6 }, svg);
+    const degen = el('text', { class: 'degen-txt', x: FIG.w / 2, y: 18, 'text-anchor': 'middle' }, svg);
+
+    const track = el('line', { class: 'track', x1: X(W), y1: Y(0), x2: X(0), y2: Y(H) }, svg);
+    const pt = el('circle', { class: 'pt', r: 8 }, svg);
+    const pLbl = el('text', { class: 'neon-txt' }, svg, 'P');
+    const handle = el('circle', { class: 'handle', r: 24 }, svg);
+
+    fig = { s, ox, oy, X, Y, rect, ghost, areaTxt, xMark, yMark, ghostPt, degen, pt, pLbl, handle, track };
+    [track, handle].forEach(n => bindDrag(n, svg, p => {
+      // 빗변 AB에 수직으로 내린 점: 같은 축척이므로 화면 좌표에서 그대로 투영한다
+      const ax = X(W), ay = Y(0), bx = X(0), by = Y(H);
+      const dx = bx - ax, dy = by - ay;
+      let t = ((p.x - ax) * dx + (p.y - ay) * dy) / (dx * dx + dy * dy);
+      t = Math.min(1, Math.max(0, t));
+      return W * (1 - t);
+    }));
+    $('figCap').textContent = '눈금 1칸 = 1 · W = ' + W + ', H = ' + H;
+  }
+
+  function updateFigure(){
+    if (!fig) return;
+    const { X, Y } = fig;
+    const W = state.W, x = state.x, y = yOf(x);
+    fig.rect.setAttribute('points', [X(0), Y(0), X(x), Y(0), X(x), Y(y), X(0), Y(y)].join(' '));
+    const px = X(x), py = Y(y);
+    fig.pt.setAttribute('cx', px); fig.pt.setAttribute('cy', py);
+    fig.handle.setAttribute('cx', px); fig.handle.setAttribute('cy', py);
+    fig.pLbl.setAttribute('x', px + 10); fig.pLbl.setAttribute('y', py - 10);
+
+    fig.xMark.setAttribute('x', (X(0) + px) / 2); fig.xMark.setAttribute('y', Y(0) + 36);
+    fig.xMark.textContent = 'x ' + eqSym(x) + ' ' + num(x);
+    fig.yMark.setAttribute('x', X(0) - 24); fig.yMark.setAttribute('y', Math.max(FIG.t, Math.min(Y(0) - 14, py + 5)));
+    fig.yMark.textContent = y > 0.0001 ? 'y' : '';
+
+    const S = SOf(x);
+    const wpx = px - X(0), hpx = Y(0) - py;
+    if (wpx > 70 && hpx > 26){
+      fig.areaTxt.setAttribute('x', (X(0) + px) / 2); fig.areaTxt.setAttribute('y', (Y(0) + py) / 2 + 5);
+      fig.areaTxt.textContent = 'S ' + eqSym(S) + ' ' + num(S);
+    } else if (wpx > 18 && hpx > 18){
+      fig.areaTxt.setAttribute('x', (X(0) + px) / 2); fig.areaTxt.setAttribute('y', (Y(0) + py) / 2 + 5);
+      fig.areaTxt.textContent = 'S';
+    } else fig.areaTxt.textContent = '';
+
+    const showG = state.showPair;
+    fig.ghost.style.display = showG ? '' : 'none';
+    fig.ghostPt.style.display = showG ? '' : 'none';
+    if (showG){
+      const gx = W - x, gy = yOf(gx);
+      fig.ghost.setAttribute('points', [X(0), Y(0), X(gx), Y(0), X(gx), Y(gy), X(0), Y(gy)].join(' '));
+      fig.ghostPt.setAttribute('cx', X(gx)); fig.ghostPt.setAttribute('cy', Y(gy));
+    }
+    const atEnd = x < 1e-9 || Math.abs(x - W) < 1e-9;
+    fig.degen.textContent = atEnd ? (x < 1e-9 ? 'x = 0' : 'x = W') + ' : 직사각형이 선분이 되어 넓이 0 (퇴화한 경우)' : '';
+  }
+
+  /* ---------- 그래프 ---------- */
+  const GR = { w: 420, h: 380, l: 56, r: 24, t: 34, b: 50 };
+  let gr = null;
+  function niceStep(top){
+    const c = [0.5, 1, 2, 4, 5, 10];
+    for (const v of c) if (top / v <= 7) return v;
+    return 10;
+  }
+  function buildGraph(){
+    const svg = $('graph'); clearSvg(svg); gr = null;
+    if (!state.graphOpen) return;
+    const W = state.W, Smax = maxS();
+    const step = niceStep(Smax);
+    const yTop = Math.ceil((Smax * 1.1) / step) * step;
+    const pw = GR.w - GR.l - GR.r, ph = GR.h - GR.t - GR.b;
+    const xs = pw / W, ys = ph / yTop;
+    const X = u => GR.l + u * xs, Y = v => GR.h - GR.b - v * ys;
+
+    const grid = el('g', { class: 'g-grid' }, svg);
+    for (let i = 0; i <= W; i++) el('line', { x1: X(i), y1: Y(0), x2: X(i), y2: Y(yTop) }, grid);
+    const nT = Math.round(yTop / step);
+    for (let j = 0; j <= nT; j++) el('line', { x1: X(0), y1: Y(j * step), x2: X(W), y2: Y(j * step) }, grid);
+    el('line', { class: 'g-axis', x1: X(0), y1: Y(0), x2: X(W) + 12, y2: Y(0) }, svg);
+    el('line', { class: 'g-axis', x1: X(0), y1: Y(0), x2: X(0), y2: Y(yTop) - 10 }, svg);
+    for (let i = 0; i <= W; i++) el('text', { class: 'g-tick', x: X(i), y: Y(0) + 17, 'text-anchor': 'middle' }, svg, i);
+    for (let j = 1; j <= nT; j++) el('text', { class: 'g-tick', x: X(0) - 8, y: Y(j * step) + 4, 'text-anchor': 'end' }, svg, num(j * step));
+    el('text', { class: 'g-lbl', x: X(W) + 14, y: Y(0) + 4 }, svg, 'x');
+    el('text', { class: 'g-lbl', x: X(0) - 4, y: Y(yTop) - 14, 'text-anchor': 'middle' }, svg, 'S');
+
+    // 곡선 (0 ≤ x ≤ W)
+    let d = '';
+    const N = 160;
+    for (let i = 0; i <= N; i++){ const u = W * i / N; d += (i ? 'L' : 'M') + X(u).toFixed(2) + ' ' + Y(SOf(u)).toFixed(2); }
+    el('path', { class: 'curve-glow', d }, svg);
+    el('path', { class: 'curve', d }, svg);
+
+    // 내 예상
+    const p = predObj();
+    if (p && p.f){
+      const px = X(predX(p));
+      el('line', { class: 'pred', x1: px, y1: Y(0), x2: px, y2: Y(yTop) }, svg);
+      el('text', { class: 'pred-txt', x: px, y: Y(yTop) - 6, 'text-anchor': px > GR.w - 70 ? 'end' : (px < 90 ? 'start' : 'middle') }, svg, '내 예상');
+    }
+    // 식으로 계산한 최대점
+    el('circle', { class: 'maxpt', cx: X(W / 2), cy: Y(Smax), r: 5.5 }, svg);
+    // 현재 점의 넓이 라벨은 오른쪽에 붙으므로, 최대점 라벨은 왼쪽에 둬서 겹치지 않게 한다
+    el('text', { class: 'max-txt', x: X(W / 2) - 10, y: Y(Smax) - 10, 'text-anchor': 'end' }, svg, '최대 ' + num(Smax));
+
+    const dropV = el('line', { class: 'drop' }, svg);
+    const dropH = el('line', { class: 'drop' }, svg);
+    const pairLine = el('line', { class: 'drop', style: 'stroke:var(--neon-cyan)' }, svg);
+    const ghostPt = el('circle', { class: 'pt-ghost', r: 6 }, svg);
+    const ghostTxt = el('text', { class: 'cyan-txt' }, svg);
+    const hit = el('rect', { class: 'plot-hit', x: X(0), y: Y(yTop), width: pw, height: ph }, svg);
+    const pt = el('circle', { class: 'pt', r: 8 }, svg);
+    const sTxt = el('text', { class: 'neon-txt' }, svg);
+    const handle = el('circle', { class: 'handle', r: 24 }, svg);
+
+    gr = { X, Y, xs, ys, yTop, step, dropV, dropH, pairLine, ghostPt, ghostTxt, pt, sTxt, handle };
+    const toX = q => Math.min(W, Math.max(0, (q.x - GR.l) / xs));
+    bindDrag(handle, svg, toX);
+    // 그래프 빈 곳을 누르면 그 x로 이동 (끌기는 점에서만 — 모바일에서 화면 스크롤을 막지 않으려고)
+    hit.addEventListener('click', e => { stopPlay(); setX(snap(toX(svgPoint(svg, e)))); });
+
+    $('scaleNote').innerHTML = '<b>축척 주의</b> 가로 눈금 1칸 = 1, 세로 눈금 1칸 = ' + esc(num(step)) + ' (세로 끝 ' + esc(num(yTop)) + '). ' +
+      '그래프는 조건마다 화면에 꽉 차도록 축척을 바꿔 그려요. 그래서 <b>화면에서 높아 보인다고 넓이가 큰 게 아니에요</b> — 다른 조건과는 눈금 숫자로 비교하세요.';
+  }
+
+  function updateGraph(){
+    if (!gr) return;
+    const { X, Y } = gr;
+    const x = state.x, S = SOf(x), W = state.W;
+    const cx = X(x), cy = Y(S);
+    gr.pt.setAttribute('cx', cx); gr.pt.setAttribute('cy', cy);
+    gr.handle.setAttribute('cx', cx); gr.handle.setAttribute('cy', cy);
+    gr.dropV.setAttribute('x1', cx); gr.dropV.setAttribute('y1', Y(0)); gr.dropV.setAttribute('x2', cx); gr.dropV.setAttribute('y2', cy);
+    gr.dropH.setAttribute('x1', X(0)); gr.dropH.setAttribute('y1', cy); gr.dropH.setAttribute('x2', cx); gr.dropH.setAttribute('y2', cy);
+    const right = cx > GR.w - 120;
+    gr.sTxt.setAttribute('x', right ? cx - 12 : cx + 12);
+    gr.sTxt.setAttribute('text-anchor', right ? 'end' : 'start');
+    gr.sTxt.setAttribute('y', Math.max(GR.t - 6, cy - 12));
+    gr.sTxt.textContent = 'S ' + eqSym(S) + ' ' + num(S);
+
+    const show = state.showPair;
+    [gr.ghostPt, gr.ghostTxt, gr.pairLine].forEach(n => { n.style.display = show ? '' : 'none'; });
+    if (show){
+      const gx = W - x;
+      gr.ghostPt.setAttribute('cx', X(gx)); gr.ghostPt.setAttribute('cy', cy);
+      gr.pairLine.setAttribute('x1', Math.min(cx, X(gx))); gr.pairLine.setAttribute('x2', Math.max(cx, X(gx)));
+      gr.pairLine.setAttribute('y1', cy); gr.pairLine.setAttribute('y2', cy);
+      const gRight = X(gx) > GR.w - 120;
+      gr.ghostTxt.setAttribute('x', gRight ? X(gx) - 10 : X(gx) + 10);
+      gr.ghostTxt.setAttribute('text-anchor', gRight ? 'end' : 'start');
+      gr.ghostTxt.setAttribute('y', Math.min(Y(0) - 8, cy + 22));
+      gr.ghostTxt.textContent = 'W − x ' + eqSym(gx) + ' ' + num(gx);
+    }
+  }
+
+  /* ---------- 끌기 (마우스·터치·펜) ---------- */
+  let dragging = null;
+  function bindDrag(node, svg, toX){
+    node.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button > 0) return;
+      e.preventDefault();
+      stopPlay();
+      dragging = { node, svg, toX, id: e.pointerId };
+      try { node.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+      svg.classList.add('dragging');
+      setX(snap(toX(svgPoint(svg, e))));
+    });
+    node.addEventListener('pointermove', e => {
+      if (!dragging || dragging.node !== node || dragging.id !== e.pointerId) return;
+      setX(snap(toX(svgPoint(svg, e))));
+    });
+    const end = e => {
+      if (!dragging || dragging.node !== node) return;
+      dragging.svg.classList.remove('dragging');
+      dragging = null;
+      announce();
+    };
+    node.addEventListener('pointerup', end);
+    node.addEventListener('pointercancel', end);
+    node.addEventListener('lostpointercapture', end);
+  }
+
+  /* ---------- x 바꾸기 ---------- */
+  const snap = v => Math.min(state.W, Math.max(0, Math.round(v * 10) / 10));
+  function setX(v){
+    state.x = Math.min(state.W, Math.max(0, v));
+    updateAll();
+  }
+  function updateAll(){
+    updateFigure();
+    updateGraph();
+    renderReadouts();
+  }
+  function renderReadouts(){
+    const x = state.x, y = yOf(x), S = SOf(x), W = state.W;
+    $('roX').textContent = eqSym(x) + ' ' + num(x);
+    $('roY').textContent = eqSym(y) + ' ' + num(y);
+    $('roS').textContent = eqSym(S) + ' ' + num(S);
+    $('roPairBox').hidden = !state.showPair;
+    if (state.showPair){ const g = W - x; $('roPair').textContent = 'S(' + num(g) + ') ' + eqSym(SOf(g)) + ' ' + num(SOf(g)); }
+    $('roMax').textContent = '= ' + num(maxS());
+    const xr = $('xr');
+    if (Math.abs(Number(xr.value) - x) > 0.049) xr.value = fmtX(x);
+    xr.style.setProperty('--fill', (x / W * 100) + '%');
+    const say = v => (exact3(v) ? '' : '약 ') + num(v);
+    xr.setAttribute('aria-valuetext', 'x ' + say(x) + ', 세로 y ' + say(y) + ', 넓이 ' + say(S));
+  }
+  function announce(){
+    const x = state.x;
+    $('srLive').textContent = 'x ' + num(x) + ', 넓이 S 약 ' + num(SOf(x));
+  }
+
+  $('xr').addEventListener('input', () => { stopPlay(); setX(snap(Number($('xr').value))); });
+  $('xr').addEventListener('change', announce);
+  $('flipBtn').addEventListener('click', () => {
+    stopPlay();
+    setX(snap(state.W - state.x));
+    announce();
+    toast('x를 W − x = ' + num(state.x) + ' 로 바꿨어요. 넓이 S를 비교해 보세요.');
+  });
+  $('pairChk').addEventListener('change', () => { state.showPair = $('pairChk').checked; updateAll(); });
+
+  /* ---------- 재생 / 정지 (자동 시작하지 않음) ---------- */
+  // 타이머(약 30fps)로 움직인다. 화면이 잠깐 안 그려지는 환경에서도 위치 계산은 이어진다.
+  let timer = 0, lastT = 0, dir = 1;
+  function setPlayUi(){
+    const b = $('playBtn');
+    b.setAttribute('aria-pressed', state.playing ? 'true' : 'false');
+    b.textContent = state.playing ? '❚❚ 정지' : '▶ 재생';
+  }
+  function tick(){
+    if (!state.playing) return;
+    const t = performance.now();
+    const dt = Math.min(0.1, (t - lastT) / 1000);
+    lastT = t;
+    let x = state.x + dir * (state.W / 3.5) * dt;   // 한쪽 끝에서 다른 끝까지 약 3.5초
+    if (x >= state.W){ x = state.W; dir = -1; }
+    if (x <= 0){ x = 0; dir = 1; }
+    setX(x);
+  }
+  function startPlay(){
+    if (state.playing) return;
+    state.playing = true; lastT = performance.now();
+    if (state.x >= state.W) dir = -1; else if (state.x <= 0) dir = 1;
+    setPlayUi();
+    timer = setInterval(tick, 33);
+  }
+  function stopPlay(){
+    if (!state.playing) return;
+    state.playing = false;
+    clearInterval(timer);
+    setPlayUi();
+    setX(snap(state.x));    // 멈추면 0.1 단위로 맞춰 기록하기 쉽게
+    announce();
+  }
+  $('playBtn').addEventListener('click', () => { state.playing ? stopPlay() : startPlay(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlay(); });
+
+  /* ---------- 관찰 기록 ---------- */
+  function renderRecords(){
+    const body = $('recBody');
+    const rs = state.records;
+    $('recEmpty').hidden = rs.length > 0;
+    $('recTbl').hidden = rs.length === 0;
+    body.innerHTML = rs.map((r, i) => {
+      const mates = rs.map((o, j) => j).filter(j => j !== i && Math.abs(rs[j].S - r.S) < 1e-9 && rs[j].xi !== r.xi);
+      const badge = mates.length ? '<span class="pair-badge">= #' + mates.map(j => j + 1).join(', #') + '</span>' : '';
+      return '<tr><td>' + (i + 1) + '</td><td class="num">' + esc(num(r.x)) + '</td><td class="num">' + eqSym(r.y) + ' ' + esc(num(r.y)) + '</td>' +
+        '<td class="num S">' + eqSym(r.S) + ' ' + esc(num(r.S)) + '</td><td>' + badge + '</td>' +
+        '<td><button type="button" class="del" data-i="' + i + '" aria-label="' + (i + 1) + '번 기록 지우기">지우기</button></td></tr>';
+    }).join('');
+  }
+  $('recBtn').addEventListener('click', () => {
+    stopPlay();
+    const x = snap(state.x);
+    const xi = Math.round(x * 10);
+    if (state.records.some(r => r.xi === xi)){ toast('x = ' + num(x) + ' 은 이미 기록했어요. 다른 곳에 놓아 보세요.'); return; }
+    if (state.records.length >= 20){ toast('기록은 20개까지예요. 몇 개 지우고 다시 눌러 주세요.'); return; }
+    state.records.push({ x, xi, y: yOf(x), S: SOf(x) });
+    state.records.sort((a, b) => a.xi - b.xi);
+    renderRecords();
+    toast('기록했어요: x = ' + num(x) + ', S ' + eqSym(SOf(x)) + ' ' + num(SOf(x)));
+  });
+  $('recBody').addEventListener('click', e => {
+    const b = e.target.closest('.del'); if (!b) return;
+    state.records.splice(Number(b.dataset.i), 1);
+    renderRecords();
+  });
+  $('recClear').addEventListener('click', () => {
+    if (!state.records.length){ toast('지울 기록이 없어요.'); return; }
+    state.records = []; renderRecords(); toast('관찰 기록을 비웠어요.');
+  });
+
+  /* ---------- 해설 ---------- */
+  function renderExplainGate(){
+    $('exBtn').disabled = !state.graphOpen || state.explained;
+    $('exBtn').hidden = state.explained;
+    $('exLead').textContent = !state.graphOpen
+      ? '먼저 예상하고 그래프를 연 다음 해설을 볼 수 있어요.'
+      : (state.explained ? '관찰한 것과 식으로 설명한 것을 나눠 적었어요.' : '그래프와 기록을 충분히 살펴봤다면 해설을 열어요.');
+    $('exBox').hidden = !state.explained;
+    if (state.explained) renderExplain();
+  }
+
+  function renderExplain(){
+    const W = state.W, H = state.H;
+    const k = F(H, W), h = F(W, 2), h2 = F(W * W, 4), m = F(W * H, 4), tri = F(W * H, 2), hy = F(H, 2);
+    const hT = fTex(h), hP = fPlain(h);
+
+    /* 관찰 */
+    const rs = state.records;
+    let obs = '';
+    if (rs.length){
+      const best = rs.reduce((a, b) => (b.S > a.S ? b : a));
+      const pairs = [];
+      for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++)
+        if (Math.abs(rs[i].S - rs[j].S) < 1e-9) pairs.push([rs[i], rs[j]]);
+      obs += '<p>기록 ' + rs.length + '개 중 넓이가 가장 큰 것은 <b>x = ' + esc(num(best.x)) + '</b>일 때 S ' + eqSym(best.S) + ' ' + esc(num(best.S)) + '였어요.</p>';
+      if (pairs.length){
+        obs += '<p>넓이가 같은 기록: ' + pairs.slice(0, 4).map(p => '[x = ' + esc(num(p[0].x)) + ', x = ' + esc(num(p[1].x)) + '] (두 x의 합 ' + esc(num(p[0].x + p[1].x)) + ')').join(', ') + '.</p>';
+      } else {
+        obs += '<p>넓이가 같은 두 기록은 아직 없어요. ‘x ↔ W − x’ 버튼으로 하나 더 기록해 보세요.</p>';
+      }
+    } else {
+      obs += '<p>아직 기록이 없어요. 기록이 없으면 관찰은 그래프 모양으로만 말할 수 있어요.</p>';
+    }
+    obs += '<p>그래프에서 가장 높은 곳은 가운데쯤에 있고, 양 끝(x = 0, x = ' + W + ')에서는 0까지 내려가는 것처럼 <b>보여요</b>.</p>' +
+      '<p class="hint" style="margin-top:4px">관찰은 몇 개의 점과 그림으로 본 것이라, 그 사이 어딘가에 더 큰 값이 없다는 것까지 보여 주지는 못해요. 그래서 아래처럼 식으로 확인해요.</p>';
+
+    /* 예상 비교 */
+    const p = predObj();
+    let fb;
+    if (!p || !p.f) fb = '예상을 정하지 않고 그래프를 열었어요. 이제 식으로 구한 위치 x = W/2 = ' + esc(hP) + '와 그래프를 비교해 보세요.';
+    else if (p.k === 'h') fb = '내 예상(' + esc(p.label) + ')이 식으로 구한 위치 x = W/2 = ' + esc(hP) + '와 같아요. 왜 그런지 아래 식에서 확인해 보세요.';
+    else fb = '내 예상은 ' + esc(predText(true)) + ', 식으로 구한 위치는 x = W/2 = ' + esc(hP) + '예요. 달라도 괜찮아요 — 그래프의 노란 점선과 연두 점 사이를 보며 어디서 생각이 달라졌는지 이야기해 봐요.';
+
+    /* 대칭 예시 */
+    let exi = Math.round(state.x * 10);
+    if (exi <= 0 || exi >= 10 * W || 2 * exi === 10 * W) exi = Math.max(1, Math.round(10 * W / 4));
+    const ex = exi / 10, exm = W - ex, exiM = 10 * W - exi;
+    const SF = F(H * exi * exiM, 100 * W);            // S(x) = H·x·(W − x)/W 을 정확한 분수로
+    const yA = F(H * exiM, 10 * W), yB = F(H * exi, 10 * W);
+
+    const kT = kTex(k), kP = kPlain(k);
+    let html = '';
+    html += '<div class="pred-fb"><b>내 예상과 비교</b><br>' + fb + '</div>';
+
+    html += '<div class="ex-block obs"><h3><span class="tag obs">관찰</span> 화면과 기록으로 본 것</h3>' + obs + '</div>';
+
+    html += '<div class="ex-block eqn"><h3><span class="tag eqn">식</span> 식으로 설명한 것 — 지금 조건 W = ' + W + ', H = ' + H + '</h3><ol>';
+    html += '<li><b>점 P의 세로 y.</b> P는 빗변 AB 위에 있어요. A(' + W + ', 0)에서 B(0, ' + H + ')로 갈 때 x가 1 줄면 y는 ' + M('\\frac{H}{W}=' + fTex(k), 'H/W = ' + fPlain(k)) + '씩 늘어나므로' +
+      MD('y = H\\left(1-\\frac{x}{W}\\right) = ' + H + ' - ' + coefTex(k, 'x') + '\\qquad (0 \\le x \\le ' + W + ')',
+         'y = H(1 − x/W) = ' + H + ' − ' + coefPlain(k, 'x') + '   (0 ≤ x ≤ ' + W + ')') + '</li>';
+    html += '<li><b>넓이.</b> 직사각형의 가로는 x, 세로는 y이므로' +
+      MD('S(x) = xy = Hx - \\frac{H}{W}x^2 = ' + H + 'x - ' + coefTex(k, 'x^2'),
+         'S(x) = xy = Hx − (H/W)x² = ' + H + 'x − ' + coefPlain(k, 'x²')) + '</li>';
+    html += '<li><b>완전제곱식으로 바꾸기.</b>' +
+      MD('S(x) = -' + kT + '\\left(x^2 - ' + W + 'x\\right) = -' + kT + '\\left\\{\\left(x - ' + hT + '\\right)^2 - ' + fTex(h2) + '\\right\\}',
+         'S(x) = −' + kP + '(x² − ' + W + 'x) = −' + kP + '{(x − ' + hP + ')² − ' + fPlain(h2) + '}') +
+      MD('= -' + kT + '\\left(x - ' + hT + '\\right)^2 + ' + fTex(m),
+         '= −' + kP + '(x − ' + hP + ')² + ' + fPlain(m)) +
+      '<span class="hint" style="display:block">일반형: ' + M('S(x) = -\\frac{H}{W}\\left(x-\\frac{W}{2}\\right)^2 + \\frac{WH}{4}', 'S(x) = −(H/W)(x − W/2)² + WH/4') + '</span></li>';
+    html += '<li><b>최대.</b> ' + M('\\left(x-' + hT + '\\right)^2 \\ge 0', '(x − ' + hP + ')² ≥ 0') + '이고 앞의 수 ' + M('-' + fTex(k), MINUS + fPlain(k)) + '는 음수이므로 ' +
+      M('S(x) \\le ' + fTex(m), 'S(x) ≤ ' + fPlain(m)) + '예요. 등호는 ' + M('x = ' + hT, 'x = ' + hP) + '일 때 성립하고, 이 값은 범위 ' + M('0 \\le x \\le ' + W, '0 ≤ x ≤ ' + W) + ' 안에 있어요.<br>' +
+      '따라서 <b>' + M('x = \\frac{W}{2} = ' + hT, 'x = W/2 = ' + hP) + '에서 최대 넓이 ' + M('\\frac{WH}{4} = ' + fTex(m), 'WH/4 = ' + fPlain(m)) + '</b>' +
+      (m.d !== 1 ? ' (' + M('\\approx ' + num(m.n / m.d), '≈ ' + num(m.n / m.d)) + ')' : '') + '. 그때 ' + M('y = ' + fTex(hy), 'y = ' + fPlain(hy)) + '이라 P는 빗변 AB의 중점이에요.</li>';
+    html += '<li><b>양 끝.</b> ' + M('S(0) = 0,\\; S(' + W + ') = 0', 'S(0) = 0, S(' + W + ') = 0') + '. x = 0이면 가로가 0, x = ' + W + '이면 세로가 0이라 직사각형이 선분으로 납작해진 <b>퇴화한 경우</b>예요.</li>';
+    html += '<li><b>x와 W − x.</b> 완전제곱식에 W − x를 넣으면 ' +
+      M('\\left(W-x-\\frac{W}{2}\\right)^2 = \\left(\\frac{W}{2}-x\\right)^2 = \\left(x-\\frac{W}{2}\\right)^2', '(W − x − W/2)² = (W/2 − x)² = (x − W/2)²') + '이므로 ' +
+      M('S(W-x) = S(x)', 'S(W − x) = S(x)') + '. 예를 들어' +
+      MD('S(' + num(ex) + ') = S(' + num(exm) + ') = ' + fTex(SF) + (SF.d !== 1 ? ' \\approx ' + num(SF.n / SF.d) : ''),
+         'S(' + num(ex) + ') = S(' + num(exm) + ') = ' + fPlain(SF) + (SF.d !== 1 ? ' ≈ ' + num(SF.n / SF.d) : '')) +
+      '넓이는 같지만 모양은 달라요: 가로 ' + num(ex) + ' × 세로 ' + M(fTex(yA), fPlain(yA)) + ' 와 가로 ' + num(exm) + ' × 세로 ' + M(fTex(yB), fPlain(yB)) + '. ' +
+      M('x = ' + hT, 'x = ' + hP) + '에서는 x와 W − x가 같은 수라서 <b>같은 도형</b>이에요.</li>';
+    html += '</ol></div>';
+
+    html += '<div class="keep"><b>W, H를 바꿔도 그대로인 것 (식으로 확인)</b><ul>' +
+      '<li>최대가 되는 x는 항상 ' + M('\\frac{W}{2}', 'W/2') + ' — OA의 가운데, P는 빗변의 중점</li>' +
+      '<li>최대 넓이 ' + M('\\frac{WH}{4}', 'WH/4') + '는 항상 삼각형 넓이 ' + M('\\frac{WH}{2}', 'WH/2') + '의 ' + M('\\frac{1}{2}', '1/2') + ' (지금: ' + M(fTex(m) + ' \\div ' + fTex(tri) + ' = \\frac{1}{2}', fPlain(m) + ' ÷ ' + fPlain(tri) + ' = 1/2') + ')</li>' +
+      '<li>x와 W − x에서 넓이가 같음, 양 끝에서 넓이 0</li></ul>' +
+      '<b>바뀌는 것</b>: 최대 넓이의 값 ' + M('\\frac{WH}{4}', 'WH/4') + ', 그래프가 벌어진 정도(' + M('x^2', 'x²') + '의 계수 ' + M('-\\frac{H}{W}', '−H/W') + '), 그래프의 축척</div>';
+    $('exBox').innerHTML = html;
+  }
+  $('exBtn').addEventListener('click', () => {
+    if (!state.graphOpen) return;
+    state.explained = true;
+    addCompare();
+    renderExplainGate();
+    $('exBox').setAttribute('tabindex', '-1');
+    $('exBox').focus({ preventScroll: false });
+  });
+
+  /* ---------- 조건 비교 (식으로 계산) ---------- */
+  function addCompare(){
+    const { W, H } = state;
+    if (state.compare.some(c => c.W === W && c.H === H)) return;
+    state.compare.push({ W, H });
+    renderCompare();
+  }
+  function renderCompare(){
+    const rows = state.compare;
+    $('cmpEmpty').hidden = rows.length > 0;
+    $('cmpBody').innerHTML = rows.map(({ W, H }) => {
+      const m = F(W * H, 4), t = F(W * H, 2);
+      const c = v => '<td class="num">' + M(fTex(v), fPlain(v)) + '</td>';
+      return '<tr><td class="num">' + W + '</td><td class="num">' + H + '</td>' + c(F(W, 2)) + c(F(1, 2)) + c(F(H, 2)) +
+        '<td class="num S">' + M(fTex(m), fPlain(m)) + '</td>' + c(t) + c(F(1, 2)) + '</tr>';
+    }).join('');
+  }
+  $('cmpClear').addEventListener('click', () => {
+    if (!state.compare.length){ toast('비울 줄이 없어요.'); return; }
+    state.compare = []; renderCompare(); toast('비교표를 비웠어요.');
+  });
+
+  /* ---------- 검토 체크 ---------- */
+  const CHECKS = [
+    { k: 'ends', t: '양 끝(x = 0, x = W)에서 넓이가 0이 되는 것을 직접 움직여 확인했다.' },
+    { k: 'pair', t: '넓이가 같은 두 위치(x와 W − x)를 찾아 기록했다.' },
+    { k: 'axis', t: '최대 넓이를 화면 높이가 아니라 그래프의 눈금 숫자로 읽었다.' },
+    { k: 'pred', t: '내 예상과 실제 최대 위치를 비교해 이유를 말해 보았다.' },
+    { k: 'sq',   t: '완전제곱식으로 x = W/2에서 최대가 되는 이유를 설명할 수 있다.' },
+    { k: 'keep', t: 'W나 H를 바꿔도 그대로인 것을 한 가지 이상 말할 수 있다.' }
+  ];
+  function renderChecks(){
+    $('checks').innerHTML = CHECKS.map(c =>
+      '<li><label><input type="checkbox" data-k="' + c.k + '"' + (state.checks[c.k] ? ' checked' : '') + '><span>' + esc(c.t) + '</span></label></li>').join('');
+  }
+  $('checks').addEventListener('change', e => {
+    const i = e.target.closest('input[data-k]'); if (!i) return;
+    state.checks[i.dataset.k] = i.checked;
+  });
+
+  /* ---------- 조건 (W, H) ---------- */
+  function fillSel(sel){
+    let o = '';
+    for (let v = MIN; v <= MAX; v++) o += '<option value="' + v + '">' + v + '</option>';
+    sel.innerHTML = o;
+  }
+  fillSel($('wSel')); fillSel($('hSel'));
+
+  function renderModel(){
+    const { W, H } = state, k = F(H, W);
+    $('modelLine').innerHTML =
+      'O(0, 0), A(' + W + ', 0), B(0, ' + H + ') · 직사각형 O, (x, 0), P(x, y), (0, y)<br>' +
+      M('y = ' + H + '\\left(1 - \\frac{x}{' + W + '}\\right) = ' + H + ' - ' + coefTex(k, 'x'), 'y = ' + H + '(1 − x/' + W + ') = ' + H + ' − ' + coefPlain(k, 'x')) + ', &nbsp;' +
+      M('S(x) = ' + H + 'x - ' + coefTex(k, 'x^2'), 'S(x) = ' + H + 'x − ' + coefPlain(k, 'x²')) + ', &nbsp;' +
+      M('0 \\le x \\le ' + W, '0 ≤ x ≤ ' + W);
+  }
+  function renderCondUi(){
+    $('wSel').value = String(state.W); $('hSel').value = String(state.H);
+    $('wDec').disabled = state.W <= MIN; $('wInc').disabled = state.W >= MAX;
+    $('hDec').disabled = state.H <= MIN; $('hInc').disabled = state.H >= MAX;
+    const xr = $('xr'); xr.max = String(state.W);
+    $('xRange').textContent = '0 ~ ' + state.W;
+    renderModel();
+  }
+
+  function setCond(W, H){
+    W = Math.min(MAX, Math.max(MIN, W)); H = Math.min(MAX, Math.max(MIN, H));
+    if (W === state.W && H === state.H){ renderCondUi(); return; }
+    stopPlay();
+    const ratio = state.W ? state.x / state.W : 0.25;
+    const hadWork = state.predict || state.graphOpen || state.explained || state.records.length || $('memoIn').value.trim() || Object.values(state.checks).some(Boolean);
+    state.W = W; state.H = H;
+    // 이전 예상·해설 공개·관찰 기록·검토 체크 초기화
+    state.predict = null; state.graphOpen = false; state.explained = false;
+    state.records = []; state.checks = {};
+    $('memoIn').value = '';
+    state.x = snap(ratio * W);          // 같은 비율 자리에 점을 둔다
+    save();
+    renderAllStatic();
+    const msg = 'W = ' + W + ', H = ' + H + ' 로 바꿨어요. 도형 비율·x 범위(0~' + W + ')·세로·넓이·축 눈금·최대값을 새로 그렸고, ' +
+      (hadWork ? '이전 예상·해설 공개·관찰 기록·검토 체크를 초기화했어요.' : '예상·해설·기록·체크는 처음 상태예요.') + ' 다시 예상부터 시작해요.';
+    $('resetNote').textContent = msg; $('resetNote').hidden = false;
+  }
+  $('wDec').addEventListener('click', () => setCond(state.W - 1, state.H));
+  $('wInc').addEventListener('click', () => setCond(state.W + 1, state.H));
+  $('hDec').addEventListener('click', () => setCond(state.W, state.H - 1));
+  $('hInc').addEventListener('click', () => setCond(state.W, state.H + 1));
+  $('wSel').addEventListener('change', () => setCond(Number($('wSel').value), state.H));
+  $('hSel').addEventListener('change', () => setCond(state.W, Number($('hSel').value)));
+
+  /* ---------- 별명 / 제목 ---------- */
+  const nick = () => state.nick.trim() || DEFAULT_NICK;
+  const title = () => state.title.trim() || DEFAULT_TITLE;
+  function renderNames(){
+    $('nickTop').textContent = nick(); $('nickFoot').textContent = nick();
+    $('titleTop').textContent = title();
+    document.title = title() + ' — 9주차 최대·최소';
+  }
+  $('nickIn').addEventListener('input', () => { state.nick = $('nickIn').value.slice(0, 16); renderNames(); save(); });
+  $('titleIn').addEventListener('input', () => { state.title = $('titleIn').value.slice(0, 40); renderNames(); save(); });
+
+  /* ---------- 정리 글 복사 ---------- */
+  function summaryText(){
+    const { W, H } = state, k = F(H, W), h = F(W, 2), m = F(W * H, 4);
+    const L = [];
+    L.push('[초강스 에듀테크 LAB 9주차] ' + title() + ' — ' + nick() + ' 선생님');
+    L.push('범위: 공통수학1 [10공수1-02-06] 이차함수의 최대·최소');
+    L.push('조건: W = ' + W + ', H = ' + H + '  (O(0,0), A(' + W + ',0), B(0,' + H + '))');
+    L.push('y = ' + H + ' − ' + coefPlain(k, 'x') + ',  S(x) = ' + H + 'x − ' + coefPlain(k, 'x²') + ',  0 ≤ x ≤ ' + W);
+    if (state.explained){
+      L.push('완전제곱식: S(x) = −' + kPlain(k) + '(x − ' + fPlain(h) + ')² + ' + fPlain(m));
+      L.push('식으로 구한 최대: x = W/2 = ' + fPlain(h) + ' 에서 넓이 WH/4 = ' + fPlain(m) + ' (삼각형 넓이의 1/2), 양 끝 x = 0, ' + W + ' 에서 넓이 0(퇴화)');
+    } else {
+      L.push('해설: 아직 공개하지 않음');
+    }
+    L.push('내 예상: ' + predText(true) + (state.graphOpen ? '' : ' (그래프 아직 안 열림)'));
+    L.push('');
+    L.push('관찰 기록 (숫자는 근삿값):');
+    if (state.records.length) state.records.forEach((r, i) => L.push('  ' + (i + 1) + ') x = ' + num(r.x) + ', y ' + eqSym(r.y) + ' ' + num(r.y) + ', S ' + eqSym(r.S) + ' ' + num(r.S)));
+    else L.push('  (없음)');
+    const memo = $('memoIn').value.trim();
+    L.push('관찰 메모: ' + (memo || '(없음)'));
+    L.push('');
+    L.push('검토 체크:');
+    CHECKS.forEach(c => L.push('  ' + (state.checks[c.k] ? '[v] ' : '[ ] ') + c.t));
+    if (state.compare.length){
+      L.push('');
+      L.push('조건 비교 (식으로 계산): ' + state.compare.map(c => 'W=' + c.W + ',H=' + c.H + '→최대 ' + fPlain(F(c.W * c.H, 4)) + ' (x=' + fPlain(F(c.W, 2)) + ')').join(' / '));
+    }
+    return L.join('\n');
+  }
+  let manualFrom = null;
+  function showManual(text, msg){
+    manualFrom = document.activeElement;
+    $('manualMsg').textContent = msg;
+    const ta = $('manualTa');
+    ta.value = text;
+    $('manual').hidden = false;
+    ta.focus(); ta.select();
+  }
+  $('manualClose').addEventListener('click', () => { $('manual').hidden = true; if (manualFrom && manualFrom.focus) manualFrom.focus(); });
+  $('manualBtn').addEventListener('click', () => showManual(summaryText(), '아래 내용을 직접 복사하세요. (PC: Ctrl+C · 모바일: 길게 눌러 ‘복사’)'));
+  $('copyBtn').addEventListener('click', async () => {
+    const text = summaryText();
+    const from = document.activeElement;
+    try {
+      if (!navigator.clipboard || !window.isSecureContext) throw new Error('no clipboard');
+      await navigator.clipboard.writeText(text);
+      $('manual').hidden = true;
+      toast('복사했어요. 붙여 넣을 곳에서 붙여 넣으세요.');
+      return;
+    } catch (e) { /* 아래 방법으로 */ }
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.opacity = '0'; ta.style.top = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    if (from && from.focus) from.focus();
+    if (ok){ $('manual').hidden = true; toast('복사했어요. 붙여 넣을 곳에서 붙여 넣으세요.'); }
+    else showManual(text, '자동 복사가 안 됐어요. 아래 내용을 직접 복사하세요. (PC: Ctrl+C · 모바일: 길게 눌러 ‘복사’)');
+  });
+
+  /* ---------- 전체 다시 그리기 ---------- */
+  function renderAllStatic(){
+    renderCondUi();
+    renderChips();
+    renderLock();
+    buildFigure();
+    buildGraph();
+    renderRecords();
+    renderExplainGate();
+    renderChecks();
+    renderCompare();
+    updateAll();
+  }
+
+  /* ---------- 시작 ---------- */
+  load();
+  renderStoreMsg();
+  $('nickIn').value = state.nick;
+  $('titleIn').value = state.title;
+  renderNames();
+  state.x = snap(state.W / 4);
+  setPlayUi();
+  renderAllStatic();
+
+  // KaTeX가 늦게 오면 수식만 다시 그린다
+  function rerenderMath(){ renderModel(); renderCompare(); if (state.explained) renderExplain(); }
+  if (!window.katex){
+    const kj = $('katexJs');
+    if (kj) kj.addEventListener('load', rerenderMath);
+  }
+})();
+</script>
+</body>
+</html>
