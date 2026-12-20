@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<!--
+  초강스 에듀테크 LAB · 2027 윈터 주간미션 1회차 · 한 문제 한 장면
+  - make_lesson.py 가 한글(HWP) 복사본에서 꺼낸 내용을 아래 hwp-data 에 넣어 만든 파일입니다.
+  - 인터넷·CDN 없이 열립니다(CSP 로 외부 요청 차단). 파일 내용은 textContent/DOM API 로만 화면에 넣습니다.
+  - 화면의 수식은 한글 수식 스크립트 원문을 HTML로 '보여 주기'만 한 것이며, 편집 가능한 한글 수식으로 변환한 것이 아닙니다.
+-->
+<title>한 문제 한 장면</title>
+<style>
+  :root{
+    --ink:#1B1A2E; --soft:#55536F; --paper:#F3F3F8; --card:#FFFFFF; --line:#DDDCEA;
+    --accent:#3D3A9E; --accent-soft:#ECEBFA; --warn:#9A4A00; --warn-soft:#FFF1E0;
+    --bad:#B0182F; --bad-soft:#FDE8EC; --ok:#1C6B44; --ok-soft:#E3F4EA;
+    --focus:#FFB000;
+    --ui: "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif;
+    --math: "Cambria Math","Cambria","Times New Roman","Malgun Gothic",serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:var(--ui);color:var(--ink);background:var(--paper);line-height:1.5}
+  :focus-visible{outline:4px solid var(--focus);outline-offset:3px;border-radius:6px}
+  button{font:inherit;cursor:pointer}
+  [hidden]{display:none !important}
+
+  /* ---------- 검토 화면 ---------- */
+  #review{max-width:1100px;margin:0 auto;padding:20px 16px 120px}
+  #review h1{font-size:1.5rem;margin:.2em 0 .1em}
+  .sub{color:var(--soft);margin:0 0 1em}
+  .steps{display:flex;gap:8px;flex-wrap:wrap;padding:0;margin:0 0 16px;list-style:none}
+  .steps li{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:4px 12px;font-weight:600;font-size:.9rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 14px}
+  .card h2{font-size:1.1rem;margin:0 0 .6em}
+  .kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
+  .kv dt{color:var(--soft)} .kv dd{margin:0;word-break:break-all}
+  .seq{display:flex;flex-wrap:wrap;gap:6px;margin:.4em 0}
+  .seq span{min-width:2.2em;text-align:center;border-radius:8px;padding:2px 6px;background:var(--ok-soft);color:var(--ok);font-weight:700}
+  .seq span.bad{background:var(--bad-soft);color:var(--bad);outline:2px solid var(--bad)}
+  .msg-ok{color:var(--ok);font-weight:700} .msg-bad{color:var(--bad);font-weight:700}
+  ul.plain{margin:.3em 0;padding-left:1.2em}
+  table.list{border-collapse:collapse;width:100%;font-size:.95rem}
+  table.list th,table.list td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  table.list th{color:var(--soft);font-weight:600}
+  .notice{background:var(--warn-soft);border-left:5px solid var(--warn);padding:10px 12px;border-radius:8px;margin:.5em 0}
+  .cand{border:2px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 12px;overflow:hidden}
+  .cand.checked{border-color:var(--accent)}
+  .cand.has-issue{border-color:var(--bad)}
+  .cand-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;background:#FAFAFD;border-bottom:1px solid var(--line)}
+  .cand-head label.confirm{display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
+  .cand-head input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+  .qno-chip{background:var(--accent);color:#fff;border-radius:8px;padding:2px 10px;font-weight:700}
+  .cand-idx{color:var(--soft);font-size:.9rem}
+  .chip{border-radius:999px;padding:1px 9px;font-size:.85rem;background:#EEF;color:var(--soft)}
+  .chip.bad{background:var(--bad-soft);color:var(--bad);font-weight:700}
+  .chip.warn{background:var(--warn-soft);color:var(--warn);font-weight:700}
+  .cand-issues{margin:0;padding:8px 14px 0 32px;font-size:.92rem}
+  .cand-issues li.bad{color:var(--bad)} .cand-issues li.warn{color:var(--warn)}
+  .cand-body{padding:12px 16px;font-size:18px}
+  .cand-body .content{font-size:18px}
+  details.src{padding:0 16px 12px;font-size:.9rem}
+  details.src summary{cursor:pointer;color:var(--accent);font-weight:600}
+  details.src code{display:block;white-space:pre-wrap;word-break:break-all;background:#F6F6FA;border-radius:6px;padding:3px 8px;margin:3px 0;font-family:Consolas,monospace}
+  .zoom-opt{display:flex;align-items:center;gap:6px;font-size:.92rem}
+  .footer-bar{position:fixed;left:0;right:0;bottom:0;background:#1F1D3A;color:#fff;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  .footer-bar .count{font-weight:700}
+  .btn{border:2px solid transparent;border-radius:10px;padding:8px 14px;background:#fff;color:var(--ink);font-weight:700}
+  .btn.primary{background:#FFD24A;color:#1B1A2E}
+  .btn.ghost{background:transparent;color:#fff;border-color:#8E8BC0}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+
+  /* ---------- 수업 화면 ---------- */
+  #lesson{position:fixed;inset:0;display:flex;flex-direction:column;background:#14132A;color:#fff;height:100dvh}
+  .lbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 10px;background:#1F1D3A}
+  .lbar .spacer{flex:1}
+  .lbar .btn{padding:6px 11px;font-size:.92rem;background:#2E2B55;color:#fff;border-color:#4A4690}
+  .lbar .btn[aria-pressed="true"]{background:#FFD24A;color:#1B1A2E;border-color:#FFD24A}
+  .lbar .info{font-size:.92rem;color:#D8D6F5}
+  .lbar .fs-state{font-size:.85rem;border-radius:8px;padding:2px 8px;background:#2E2B55}
+  .lbar .fs-state.bad{background:#6B1424;color:#fff}
+  #stageWrap{flex:1;min-height:0;position:relative;overflow:hidden}
+  #stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0}
+  .slide{position:absolute;inset:0;background:#FFFFFF;color:var(--ink);display:flex;flex-direction:column;padding:28px 64px 20px}
+  .slide-top{height:70px;display:flex;align-items:center;gap:18px;flex:none}
+  .slide-top .qno{font-size:34px;font-weight:800;color:#fff;background:var(--accent);border-radius:14px;padding:4px 20px}
+  .slide-top .part{font-size:28px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:12px;padding:4px 16px}
+  .slide-top .part.zoom{color:var(--warn);background:var(--warn-soft)}
+  .slide-body{flex:1;display:flex;gap:32px;min-height:0;margin-top:12px}
+  .slide-content{height:714px;overflow:hidden;flex:none}
+  .slide-content.overflow{overflow:auto;outline:4px dashed var(--bad)}
+  .board{flex:1;border:3px dashed #B9B6DA;border-radius:18px;background:repeating-linear-gradient(0deg,#FBFBFE 0 59px,#EEEDF7 59px 60px);display:flex;align-items:flex-start;justify-content:flex-end;padding:10px 16px;color:#9C99C4;font-size:22px}
+  .slide-foot{height:36px;display:flex;justify-content:flex-end;align-items:center;flex:none}
+  .slide-foot .screen-no{font-size:22px;color:var(--soft);font-weight:700;border:2px solid var(--line);border-radius:10px;padding:0 12px}
+  .overflow-note{position:absolute;left:64px;bottom:18px;font-size:20px;color:var(--bad);font-weight:700}
+  .mask{position:absolute;inset:0;background:#0E0D1F;color:#C9C7EE;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:44px;gap:20px}
+  .mask small{font-size:24px;color:#8F8CC0}
+  .zoom-fig{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px}
+  .zoom-fig img{max-width:100%;height:auto}
+  #measure{position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none}
+
+  /* ---------- 문항 내용(검토·수업 공통) ---------- */
+  .content{font-size:40px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+  .content .p{white-space:pre-wrap;tab-size:3;margin:0 0 .25em}
+  .content .gap{height:.45em}
+  .content .cont-mark{color:var(--accent);font-weight:700}
+  .content table.htbl{border-collapse:collapse;margin:.2em 0 .4em}
+  .content table.htbl td{border:2px solid #77758F;padding:.15em .5em;vertical-align:top}
+  .content figure.fig{margin:.2em 0 .4em;display:flex;flex-direction:column;align-items:center;gap:.2em}
+  .content figure.fig.boxed{border:2px solid #77758F;border-radius:6px;padding:.3em .6em;align-items:stretch}
+  .content figure.fig img{max-width:100%;height:auto;align-self:center}
+  .unsup{font-family:var(--ui);font-size:.55em;font-weight:700;color:var(--warn);background:var(--warn-soft);border:1px solid var(--warn);border-radius:6px;padding:0 .4em;vertical-align:middle;white-space:nowrap}
+
+  /* 수식 보기(한글 수식 원문을 화면에 보여 주기만 함) */
+  .eq{font-family:var(--math)}
+  .eq .i{font-style:italic}
+  .eq .r{font-style:normal}
+  .eq .b{font-weight:700}
+  .eq .op{margin:0 .18em}
+  .eq .sp1{display:inline-block;width:.17em}
+  .eq .sp2{display:inline-block;width:.33em}
+  .eq sup,.eq sub{font-size:.62em;line-height:0}
+  .eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.86em;margin:0 .08em}
+  .eq .frac>span{display:block;padding:0 .12em;white-space:nowrap}
+  .eq .frac>.num{border-bottom:.07em solid currentColor}
+  .eq .sqrt{white-space:nowrap}
+  .eq .sqrt .idx{font-size:.55em;vertical-align:.9em;margin-right:-.25em}
+  .eq .sqrt .sign{font-family:var(--math);font-style:normal}
+  .eq .sqrt .rad{border-top:.07em solid currentColor;padding:0 .08em}
+  .eq .over{border-top:.07em solid currentColor}
+  .eq .acc{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;line-height:1}
+  .eq .acc .mark{font-size:.6em;line-height:.6}
+  .eq .cases{display:inline-flex;align-items:center;vertical-align:middle}
+  .eq .cases .brace{font-weight:300;line-height:1;margin-right:.1em}
+  .eq .cases .rows{display:inline-grid;grid-template-columns:auto auto;column-gap:.8em}
+  .eq .bad-ch{font-family:var(--ui);font-style:normal;font-size:.6em;color:var(--warn);border:1px dashed var(--warn);border-radius:4px;padding:0 .2em;vertical-align:middle}
+  .eq-raw{font-family:Consolas,monospace;font-size:.7em;background:var(--warn-soft);color:var(--warn);border:1px dashed var(--warn);border-radius:6px;padding:0 .3em}
+
+  @media (max-width:640px){
+    #review{padding:12px 10px 140px}
+    .lbar{padding:4px 6px;gap:4px}
+    .lbar .btn{padding:4px 8px;font-size:.8rem}
+    .lbar .info,.lbar .fs-state{font-size:.75rem}
+    .lbar .hide-sm{display:none}
+  }
+  @media (prefers-reduced-motion:no-preference){ .cand{transition:border-color .15s} }
+</style>
+</head>
+<body>
+<main id="review" hidden aria-labelledby="rv-title">
+  <h1 id="rv-title">한 문제 한 장면 — 문항 후보 확인</h1>
+  <p class="sub" id="rv-sub"></p>
+  <ol class="steps" aria-label="순서">
+    <li>① 번호 순서 확인</li><li>② 문항 후보 하나씩 확인</li><li>③ 확인한 문항으로 수업 화면 만들기</li>
+  </ol>
+
+  <section class="card" aria-labelledby="h-file">
+    <h2 id="h-file">원본 파일</h2>
+    <dl class="kv" id="file-info"></dl>
+  </section>
+
+  <section class="card" aria-labelledby="h-num">
+    <h2 id="h-num">① 번호 순서 검사</h2>
+    <p id="num-pattern"></p>
+    <div class="seq" id="num-seq" aria-label="찾은 번호 순서"></div>
+    <div id="num-result"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-bad">
+    <h2 id="h-bad">변환 못 함</h2>
+    <p class="sub">아래 항목은 수업 화면에 그대로 옮기지 못했어요. 화면에는 숨기지 않고 표시가 남아요.</p>
+    <div id="bad-list"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-chg">
+    <h2 id="h-chg">원문은 그대로, 화면 표시만 달라진 곳</h2>
+    <p class="notice">화면의 수식은 한글 수식 스크립트 원문을 HTML로 <strong>보여 주기만</strong> 한 것이에요. 편집 가능한 한글 수식으로 바꾼 것이 아니며, “수식 변환 성공”이 아닙니다. 각 문항의 「수식 원문 보기」에서 원문과 대조할 수 있어요.</p>
+    <div id="chg-list"></div>
+    <h2 style="margin-top:1em">수업 화면에 넣지 않은 내용</h2>
+    <div id="exc-list"></div>
+  </section>
+
+  <section aria-labelledby="h-cand">
+    <h2 id="h-cand" style="font-size:1.2rem">② 문항 후보 (<span id="cand-count"></span>개)</h2>
+    <p class="sub">내용을 읽어 보고 맞으면 「확인함」에 체크하세요. 체크한 문항만 수업 화면이 됩니다.</p>
+    <div id="cand-list"></div>
+  </section>
+
+  <div class="footer-bar" role="region" aria-label="수업 화면 만들기">
+    <span class="count" id="sel-count" aria-live="polite"></span>
+    <button type="button" class="btn ghost" id="btn-all">모두 확인함</button>
+    <button type="button" class="btn ghost" id="btn-none">모두 해제</button>
+    <button type="button" class="btn primary" id="btn-make">③ 확인한 문항으로 수업 화면 만들기</button>
+  </div>
+</main>
+
+<section id="lesson" hidden aria-label="수업 화면">
+  <div class="lbar" role="toolbar" aria-label="수업 화면 위쪽 도구">
+    <button type="button" class="btn" id="l-back">← 검토로</button>
+    <span class="info" id="l-title"></span>
+    <span class="spacer"></span>
+    <span class="fs-state" id="fs-state" role="status" aria-live="polite">전체화면 아님</span>
+    <button type="button" class="btn" id="l-save" title="확인한 문항만 담은 수업 화면 HTML을 내려받아요">수업 화면 저장</button>
+    <button type="button" class="btn" id="l-help" aria-haspopup="dialog">단축키</button>
+  </div>
+  <div id="stageWrap"><div id="stage" aria-live="polite"></div></div>
+  <div class="lbar" role="toolbar" aria-label="수업 화면 조작">
+    <button type="button" class="btn" id="l-prev" aria-keyshortcuts="ArrowLeft">◀ 이전</button>
+    <button type="button" class="btn" id="l-next" aria-keyshortcuts="ArrowRight Space">다음 ▶</button>
+    <span class="info" id="l-pos"></span>
+    <span class="spacer"></span>
+    <button type="button" class="btn" id="l-smaller" aria-keyshortcuts="-">가−</button>
+    <span class="info" id="l-font" aria-live="polite"></span>
+    <button type="button" class="btn" id="l-bigger" aria-keyshortcuts="+">가+</button>
+    <button type="button" class="btn" id="l-board" aria-pressed="false" aria-keyshortcuts="W">판서 여백</button>
+    <button type="button" class="btn" id="l-mask" aria-pressed="false" aria-keyshortcuts="B">잠깐 가리기</button>
+    <button type="button" class="btn" id="l-fs" aria-pressed="false" aria-keyshortcuts="F">전체화면</button>
+  </div>
+</section>
+
+<dialog id="help" aria-labelledby="help-title" style="border-radius:14px;border:0;max-width:520px">
+  <h2 id="help-title" style="margin-top:0">단축키</h2>
+  <table class="list">
+    <tr><th>다음 화면</th><td>→, 스페이스, PageDown</td></tr>
+    <tr><th>이전 화면</th><td>←, Shift+스페이스, PageUp</td></tr>
+    <tr><th>처음 / 끝</th><td>Home / End</td></tr>
+    <tr><th>글자 크게 / 작게</th><td>+ / −</td></tr>
+    <tr><th>판서 여백</th><td>W</td></tr>
+    <tr><th>잠깐 가리기</th><td>B</td></tr>
+    <tr><th>전체화면</th><td>F (끄기: Esc)</td></tr>
+    <tr><th>가리기·창 닫기</th><td>Esc</td></tr>
+  </table>
+  <p style="font-size:.9rem;color:var(--soft)">Tab 으로 모든 버튼에 갈 수 있어요. 버튼에 포커스가 있을 때 스페이스는 그 버튼을 누릅니다.</p>
+  <form method="dialog"><button class="btn primary" style="border:2px solid #1B1A2E">닫기</button></form>
+</dialog>
+
+<div id="measure" aria-hidden="true"></div>
+
+<script type="application/json" id="hwp-data">__HWP_DATA__</script>
+<script>
+'use strict';
+/* 지금 문서의 깨끗한 사본(렌더링 전). '수업 화면 저장' 때 데이터만 바꿔 내려받는다. */
+const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const DATA = JSON.parse(document.getElementById('hwp-data').textContent);
+const $ = (id) => document.getElementById(id);
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+/* =====================================================================
+   한글 수식 스크립트 -> 화면 표시 (원문은 바꾸지 않음, DOM 으로만 그림)
+   모르는 명령이 있으면 억지로 그리지 않고 원문 스크립트를 그대로 보여 준다.
+   ===================================================================== */
+const EQ = (() => {
+  const GREEK = {alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',zeta:'ζ',eta:'η',theta:'θ',iota:'ι',kappa:'κ',
+    lambda:'λ',mu:'μ',nu:'ν',xi:'ξ',pi:'π',rho:'ρ',sigma:'σ',tau:'τ',upsilon:'υ',phi:'φ',chi:'χ',psi:'ψ',omega:'ω',
+    GAMMA:'Γ',DELTA:'Δ',THETA:'Θ',LAMBDA:'Λ',XI:'Ξ',PI:'Π',SIGMA:'Σ',PHI:'Φ',PSI:'Ψ',OMEGA:'Ω'};
+  const REL = {leq:'≤',geq:'≥',neq:'≠',approx:'≈',equiv:'≡',sim:'∼',in:'∈',notin:'∉',subset:'⊂',supset:'⊃',
+    subseteq:'⊆',supseteq:'⊇',perp:'⊥',rarrow:'→',larrow:'←',lrarrow:'↔'};
+  const BIN = {times:'×',div:'÷',cdot:'·',circ:'∘',pm:'±',mp:'∓',cup:'∪',cap:'∩'};
+  const ORD = {therefore:'∴',because:'∵',inf:'∞',infinity:'∞',angle:'∠',triangle:'△',deg:'°',prime:'′',
+    emptyset:'∅',cdots:'⋯',ldots:'…',forall:'∀',exist:'∃',sum:'∑',int:'∫',prod:'∏'};
+  const FUNCS = new Set(['sin','cos','tan','csc','sec','cot','log','ln','exp','lim','max','min','det','gcd','lcm','mod',
+    'arcsin','arccos','arctan','sinh','cosh','tanh']);
+  const ACC = {bar:'‾', vec:'→', hat:'^', dot:'·', tilde:'~'};
+  const DELIM_WORD = {lbrace:'{',rbrace:'}',langle:'⟨',rangle:'⟩',lfloor:'⌊',rfloor:'⌋',lceil:'⌈',rceil:'⌉',
+    lbrack:'[',rbrack:']'};
+  const UNSUP = new Set(['atop','matrix','pmatrix','bmatrix','dmatrix','pile','lpile','rpile','eqalign','choose',
+    'binom','under','box','not','dyad','acute','grave','check','arch','ddot','oint','dint','tint','smallsum',
+    'smallprod','bigcup','bigcap','coprod','buildrel','rel','color','size','overline','underline','ital','sup','sub',
+    'from','to']);
+  const OPCH = new Set(['+','-','=','<','>','±','×','÷']);
+
+  function tokenize(s) {
+    const t = []; let i = 0;
+    while (i < s.length) {
+      const c = s[i];
+      if (/\s/.test(c)) { i++; continue; }
+      if (c === '"') { let j = s.indexOf('"', i + 1); if (j < 0) j = s.length; t.push({k:'q', v:s.slice(i + 1, j)}); i = j + 1; continue; }
+      if (/[A-Za-z]/.test(c)) { let j = i; while (j < s.length && /[A-Za-z]/.test(s[j])) j++; t.push({k:'w', v:s.slice(i, j)}); i = j; continue; }
+      if (/[0-9]/.test(c)) { let j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++; t.push({k:'n', v:s.slice(i, j)}); i = j; continue; }
+      if (s.startsWith('->', i)) { t.push({k:'c', v:'->'}); i += 2; continue; }
+      const ch = String.fromCodePoint(s.codePointAt(i));
+      t.push({k:'c', v:ch}); i += ch.length;
+    }
+    return t;
+  }
+
+  class Fatal extends Error {}
+
+  function render(script) {
+    const ctx = {t: tokenize(script), i: 0, used: new Map(), bad: []};
+    const use = (k, d) => ctx.used.set(k + '\u0000' + d, (ctx.used.get(k + '\u0000' + d) || 0) + 1);
+    ctx.use = use;
+    let node;
+    try {
+      node = seq(ctx, false, {font:'i'}, false);
+      if (ctx.i < ctx.t.length) throw new Fatal('짝이 맞지 않는 } 가 있음');
+    } catch (e) {
+      if (!(e instanceof Fatal)) throw e;
+      const raw = el('span', 'eq-raw', script);
+      raw.title = '수식 원문(화면 표시 못 함): ' + e.message;
+      return {node: raw, ok: false, reason: e.message, used: new Map(), bad: []};
+    }
+    const wrap = el('span', 'eq');
+    wrap.append(node);
+    return {node: wrap, ok: true, used: ctx.used, bad: ctx.bad};
+  }
+
+  const peek = (ctx) => ctx.t[ctx.i];
+  const isW = (tk, w) => tk && tk.k === 'w' && tk.v.toLowerCase() === w;
+  const isC = (tk, c) => tk && tk.k === 'c' && tk.v === c;
+
+  function seq(ctx, inGroup, st0, rowMode) {
+    const st = {font: st0.font};
+    const out = el('span');
+    while (ctx.i < ctx.t.length) {
+      const tk = peek(ctx);
+      if (isC(tk, '}')) { if (inGroup) break; throw new Fatal('짝이 맞지 않는 } 가 있음'); }
+      if (rowMode && (isC(tk, '#') || isC(tk, '&'))) break;
+      if (isC(tk, '#')) { ctx.i++; out.append(el('br')); ctx.use('#', '줄바꿈'); continue; }
+      if (isC(tk, '&')) { ctx.i++; out.append(el('span', 'sp2')); ctx.use('&', '빈칸(맞춤 기호)'); continue; }
+      if (tk.k === 'w') {
+        const lw = tk.v.toLowerCase();
+        const font = {rm:'r', it:'i', bold:'b'}[lw];
+        if (font) { ctx.i++; st.font = font; ctx.use(tk.v, '글꼴(바로/기울임/굵게) 바꾸기'); continue; }
+        // 'rmA', 'itn' 처럼 글꼴 명령이 붙어 쓰인 경우만 나눔
+        const m = /^(rm|it)(.+)$/i.exec(tk.v);
+        if (m && !known(lw)) { ctx.t.splice(ctx.i, 1, {k:'w', v:m[1]}, {k:'w', v:m[2]}); continue; }
+      }
+      let a = scripted(ctx, st);
+      while (isW(peek(ctx), 'over')) {
+        ctx.i++; ctx.use('over', '분수 모양');
+        const b = scripted(ctx, st);
+        const f = el('span', 'frac');
+        const n = el('span', 'num'); n.append(a);
+        const d = el('span', 'den'); d.append(b);
+        f.append(n, d); a = f;
+      }
+      out.append(a);
+    }
+    return out;
+  }
+
+  function known(lw) {
+    return lw in REL || lw in BIN || lw in ORD || FUNCS.has(lw) || lw in ACC || UNSUP.has(lw) ||
+      ['over','root','sqrt','of','left','right','cases','rm','it','bold'].includes(lw);
+  }
+
+  function scripted(ctx, st) {
+    let base = atom(ctx, st);
+    while (isC(peek(ctx), '^') || isC(peek(ctx), '_')) {
+      const up = peek(ctx).v === '^'; ctx.i++;
+      ctx.use(up ? '^' : '_', up ? '위 첨자' : '아래 첨자');
+      const s = el(up ? 'sup' : 'sub');
+      s.append(atom(ctx, st));
+      const w = el('span'); w.append(base, s); base = w;
+    }
+    return base;
+  }
+
+  function txt(v, font) { return el('span', font, v); }
+
+  function atom(ctx, st) {
+    const tk = peek(ctx);
+    if (!tk) return el('span');
+    if (isC(tk, '^') || isC(tk, '_')) return el('span'); // 앞 글자 없는 첨자(예: 왼쪽 아래 첨자)
+    if (isC(tk, '{')) {
+      ctx.i++;
+      const g = seq(ctx, true, st, false);
+      if (!isC(peek(ctx), '}')) throw new Fatal('{ 의 짝 } 이 없음');
+      ctx.i++;
+      return g;
+    }
+    if (isC(tk, '}') || isC(tk, '#') || isC(tk, '&')) return el('span');
+    ctx.i++;
+    if (tk.k === 'n') return txt(tk.v, 'r');
+    if (tk.k === 'q') { ctx.use('"…"', '따옴표 안 글자 그대로'); return txt(tk.v, 'r'); }
+    if (tk.k === 'c') {
+      const v = tk.v;
+      if (v === '`') { ctx.use('`', '좁은 빈칸'); return el('span', 'sp1'); }
+      if (v === '~') { ctx.use('~', '빈칸'); return el('span', 'sp2'); }
+      if (v === '->') { ctx.use('->', '→'); return opNode('→'); }
+      const cp = v.codePointAt(0);
+      if ((cp >= 0xE000 && cp <= 0xF8FF) || cp < 0x20) {
+        const code = 'U+' + cp.toString(16).toUpperCase().padStart(4, '0');
+        ctx.bad.push(code + ' 문자(한글 전용 기호) — 화면에 표시 못 함');
+        const b = el('span', 'bad-ch', '?' + code);
+        b.title = '한글 프로그램 전용 문자 ' + code + ' — 원래 모양을 알 수 없어 표시하지 못했어요';
+        return b;
+      }
+      if (OPCH.has(v)) return opNode(v);
+      const s = txt(v, 'r');
+      if (v === ',') { const w = el('span'); w.append(s, el('wbr')); return w; }
+      return s;
+    }
+    // 낱말
+    const v = tk.v, lw = v.toLowerCase();
+    if (lw === 'sqrt' || lw === 'root') {
+      let idx = null;
+      if (lw === 'root') {
+        idx = atom(ctx, st);
+        if (!isW(peek(ctx), 'of')) throw new Fatal('root 뒤에 of 가 없음');
+        ctx.i++;
+      }
+      ctx.use(v, '√ 모양');
+      const rad = atom(ctx, st);
+      const s = el('span', 'sqrt');
+      if (idx && idx.textContent.trim()) { const ix = el('span', 'idx'); ix.append(idx); s.append(ix); }
+      const r = el('span', 'rad'); r.append(rad);
+      s.append(el('span', 'sign', '√'), r);
+      return s;
+    }
+    if (lw === 'left' || lw === 'right') {
+      const d = peek(ctx);
+      if (!d) throw new Fatal(v + ' 뒤에 괄호가 없음');
+      ctx.i++;
+      let ch;
+      if (d.k === 'c') ch = d.v === '.' ? '' : d.v;
+      else if (d.k === 'w' && DELIM_WORD[d.v.toLowerCase()]) ch = DELIM_WORD[d.v.toLowerCase()];
+      else throw new Fatal(v + ' 뒤 괄호를 알 수 없음');
+      ctx.use(v, '괄호(크기 자동 조절은 안 함)');
+      return txt(ch, 'r');
+    }
+    if (lw in ACC) {
+      ctx.use(v, lw === 'bar' ? '윗줄' : '글자 위 기호');
+      const a = atom(ctx, st);
+      if (lw === 'bar') { const o = el('span', 'over'); o.append(a); return o; }
+      const w = el('span', 'acc'); w.append(el('span', 'mark', ACC[lw]), a); return w;
+    }
+    if (lw === 'cases') {
+      if (!isC(peek(ctx), '{')) throw new Fatal('cases 뒤에 { 가 없음');
+      ctx.i++;
+      const rows = el('span', 'rows'); let nrows = 0;
+      for (;;) {
+        const c1 = seq(ctx, true, st, true);
+        let c2 = el('span');
+        if (isC(peek(ctx), '&')) { ctx.i++; c2 = seq(ctx, true, st, true); }
+        while (isC(peek(ctx), '&')) { ctx.i++; c2.append(el('span', 'sp2'), seq(ctx, true, st, true)); }
+        rows.append(wrapSpan(c1), wrapSpan(c2)); nrows++;
+        if (isC(peek(ctx), '#')) { ctx.i++; continue; }
+        if (isC(peek(ctx), '}')) { ctx.i++; break; }
+        throw new Fatal('cases 의 } 가 없음');
+      }
+      ctx.use(v, '여러 줄 묶음({ 모양)');
+      const c = el('span', 'cases');
+      const br = el('span', 'brace', '{'); br.style.fontSize = (1.1 * nrows) + 'em';
+      c.append(br, rows);
+      return c;
+    }
+    if (lw in REL) { ctx.use(v, REL[lw]); return opNode(REL[lw]); }
+    if (lw in BIN) { ctx.use(v, BIN[lw]); return opNode(BIN[lw]); }
+    if (lw in ORD) { ctx.use(v, ORD[lw]); return txt(ORD[lw], 'r'); }
+    if (GREEK[v]) { ctx.use(v, GREEK[v]); return txt(GREEK[v], 'r'); }
+    if (FUNCS.has(v)) return txt(v, 'r');
+    if (UNSUP.has(lw) || lw === 'of') throw new Fatal(`'${v}' 명령은 화면 표시를 지원하지 않음`);
+    if (/^[a-z]{4,}$/.test(v)) throw new Fatal(`모르는 낱말 '${v}'`);
+    return txt(v, st.font);
+  }
+
+  function wrapSpan(n) { const s = el('span'); s.append(n); return s; }
+  function opNode(ch) { const w = el('span'); w.append(el('span', 'op r', ch), el('wbr')); return w; }
+
+  return {render};
+})();
+
+/* ===================== 문항 내용 그리기 ===================== */
+const EQ_REPORT = {fail: [], used: new Map()};   // 수식 표시 결과 모으기 (검토 화면용)
+
+function renderRuns(runs, host, q) {
+  for (const r of runs) {
+    if (r.t === 'text') host.append(document.createTextNode(r.v));
+    else if (r.t === 'eq') host.append(EQ.render(r.v).node);
+    else if (r.t === 'unsupported') host.append(el('span', 'unsup', '[변환 못 함: ' + r.v + ']'));
+  }
+}
+
+/* 그림은 미리 읽어 원래 크기를 알아 둔다 -> 화면 나누기 측정이 그림 로딩과 상관없이 정확해진다 */
+const IMG_SIZE = {};
+const IMG_FAIL = [];
+function preloadImages() {
+  return Promise.all(Object.entries(DATA.images).map(([k, src]) => new Promise((res) => {
+    const im = new Image();
+    im.onload = () => { IMG_SIZE[k] = [im.naturalWidth, im.naturalHeight]; res(); };
+    im.onerror = () => { IMG_FAIL.push(k); res(); };
+    im.src = src;
+  })));
+}
+function makeImg(key, alt, maxW, maxH) {
+  const img = el('img');
+  img.src = DATA.images[key];
+  img.alt = alt;
+  const sz = IMG_SIZE[key];
+  if (sz) {
+    const k = Math.min(maxW / sz[0], maxH / sz[1]);
+    img.style.width = Math.max(1, Math.floor(sz[0] * k)) + 'px';
+    img.style.aspectRatio = sz[0] + ' / ' + sz[1];
+  }
+  return img;
+}
+
+function renderBlock(b, q, opt) {
+  opt = opt || {};
+  if (b.type === 'gap') return el('div', 'gap');
+  if (b.type === 'para') {
+    const p = el('div', 'p');
+    if (b.cont) p.append(el('span', 'cont-mark', '… '));
+    renderRuns(b.runs, p, q);
+    if (!b.runs.length) p.append(document.createTextNode('\u00a0'));
+    return p;
+  }
+  if (b.type === 'table') {
+    const t = el('table', 'htbl');
+    const rows = new Map();
+    for (const c of b.cells) {
+      if (!rows.has(c.row)) rows.set(c.row, []);
+      rows.get(c.row).push(c);
+    }
+    for (const r of [...rows.keys()].sort((x, y) => x - y)) {
+      const tr = el('tr');
+      for (const c of rows.get(r).sort((x, y) => x.col - y.col)) {
+        const td = el('td');
+        td.colSpan = c.cs; td.rowSpan = c.rs;
+        for (const pr of c.paras) { const p = el('div', 'p'); renderRuns(pr, p, q); td.append(p); }
+        tr.append(td);
+      }
+      t.append(tr);
+    }
+    return t;
+  }
+  if (b.type === 'figure') {
+    const f = el('figure', 'fig' + (b.texts.length ? ' boxed' : ''));
+    for (const tp of b.texts) { const p = el('div', 'p'); renderRuns(tp, p, q); f.append(p); }
+    for (const key of b.images) {
+      f.append(makeImg(key, q ? `원문항 ${q.no}번 그림 (원본 그림 그대로)` : '원본 그림', opt.imgMaxW || contentWidth() - 40, b.imgMaxH || opt.imgMaxH || 380));
+    }
+    if (b.draws) f.append(el('span', 'unsup', '[변환 못 함: 그리기 도형 ' + b.draws + '개]'));
+    return f;
+  }
+  return el('div');
+}
+
+function eachEq(q, fn) {
+  const runsOf = (runs) => runs.forEach((r) => r.t === 'eq' && fn(r.v));
+  for (const b of q.blocks) {
+    if (b.type === 'para') runsOf(b.runs);
+    if (b.type === 'table') b.cells.forEach((c) => c.paras.forEach(runsOf));
+    if (b.type === 'figure') b.texts.forEach(runsOf);
+  }
+}
+
+function analyseEquations() {
+  for (const q of DATA.questions) {
+    q.eqProblems = [];
+    eachEq(q, (src) => {
+      const r = EQ.render(src);
+      if (!r.ok) q.eqProblems.push(`수식 화면 표시 못 함(${r.reason}) — 원문 스크립트 그대로 보여 줌: ${src}`);
+      for (const b of r.bad) q.eqProblems.push(b + ' — 수식: ' + src);
+      for (const [k, n] of r.used) EQ_REPORT.used.set(k, (EQ_REPORT.used.get(k) || 0) + n);
+    });
+    for (const m of q.eqProblems) EQ_REPORT.fail.push({no: q.no, qid: q.id, what: m});
+  }
+}
+
+/* ===================== 검토 화면 ===================== */
+const state = {
+  confirmed: new Set(),
+  zoom: new Map(),   // qid -> 그림 확대 화면 넣기
+};
+
+function buildReview() {
+  const M = DATA.meta;
+  $('rv-sub').textContent = `${M.sourceName} · 만든 시각 ${M.generatedAt}` + (DATA.mode === 'lesson' ? ' · 저장된 수업 화면(확인한 문항만 들어 있음)' : '');
+  const info = $('file-info'); info.replaceChildren();
+  const kv = (k, v) => { info.append(el('dt', null, k), el('dd', null, v)); };
+  kv('파일', M.sourceName);
+  kv('형식', 'HWP ' + M.hwpVersion + ' (복사본에서 읽음)');
+  kv('원본 SHA-256', M.sha256);
+  kv('원본 그대로?', M.originalUnchanged ? '예 — 작업 전후 해시가 같아요' : '아니오 — 확인이 필요해요');
+
+  $('num-pattern').textContent = '문항 번호로 쓴 것: ' + M.patternLabel +
+    ' · 다른 모양 개수: ' + Object.entries(M.patternCounts).map(([k, v]) => ({endnote:'미주', dot:'1.', paren:'1)', circled:'①'}[k] + ' ' + v + '개')).join(', ');
+  const seqBox = $('num-seq'); seqBox.replaceChildren();
+  for (const q of DATA.questions) {
+    const s = el('span', q.numberIssues.length ? 'bad' : null, String(q.no));
+    s.title = q.numberIssues.join(' / ') || '문제없음';
+    seqBox.append(s);
+  }
+  const C = DATA.numberCheck, res = $('num-result'); res.replaceChildren();
+  if (C.ok) res.append(el('p', 'msg-ok', `번호가 1번부터 ${Math.max(...C.sequence)}번까지 빠짐·겹침·거꾸로 없이 이어져요.`));
+  else {
+    res.append(el('p', 'msg-bad', '번호 순서에 확인할 곳이 있어요.'));
+    const ul = el('ul', 'plain');
+    if (C.missing.length) ul.append(el('li', null, '빠진 번호: ' + C.missing.join(', ')));
+    if (C.duplicates.length) ul.append(el('li', null, '겹친 번호: ' + C.duplicates.join(', ')));
+    for (const r of C.reversed) ul.append(el('li', null, `거꾸로 된 번호: ${r.prev}번 다음에 ${r.next}번`));
+    res.append(ul);
+  }
+
+  // 변환 못 함
+  const bad = [...DATA.unsupported.map((u) => ({no: u.no, what: u.what})), ...EQ_REPORT.fail];
+  const bl = $('bad-list'); bl.replaceChildren();
+  if (!bad.length) bl.append(el('p', 'msg-ok', '없음'));
+  else {
+    const t = el('table', 'list');
+    const h = el('tr'); h.append(el('th', null, '원문항'), el('th', null, '변환 못 한 내용')); t.append(h);
+    bad.sort((a, b) => a.no - b.no);
+    for (const u of bad) { const tr = el('tr'); tr.append(el('td', null, u.no + '번'), el('td', null, u.what)); t.append(tr); }
+    bl.append(el('p', 'msg-bad', `${bad.length}건`), t);
+  }
+
+  // 표시만 바뀐 곳
+  const cl = $('chg-list'); cl.replaceChildren();
+  const t = el('table', 'list');
+  const h = el('tr'); h.append(el('th', null, '원문'), el('th', null, '화면에서 보이는 모양'), el('th', null, '곳')); t.append(h);
+  const rows = [...EQ_REPORT.used].sort((a, b) => b[1] - a[1]);
+  for (const [k, n] of rows) {
+    const [src, shown] = k.split('\u0000');
+    const tr = el('tr'); tr.append(el('td', null, '수식 ' + src), el('td', null, shown), el('td', null, n + '곳')); t.append(tr);
+  }
+  for (const c of DATA.changes) { const tr = el('tr'); tr.append(el('td', null, '문단'), el('td', null, c.what), el('td', null, c.count + '개')); t.append(tr); }
+  { const tr = el('tr'); tr.append(el('td', null, '탭 문자'), el('td', null, '빈칸으로 보임(위치 맞춤은 원본과 다를 수 있음)'), el('td', null, '-')); t.append(tr); }
+  cl.append(t);
+
+  const ex = $('exc-list'); ex.replaceChildren();
+  const ul = el('ul', 'plain');
+  for (const e of DATA.excluded) ul.append(el('li', null, `${e.what} — ${e.count}개`));
+  if (!DATA.excluded.length) ul.append(el('li', null, '없음'));
+  ex.append(ul);
+
+  // 후보 목록
+  const list = $('cand-list'); list.replaceChildren();
+  $('cand-count').textContent = DATA.questions.length;
+  DATA.questions.forEach((q, k) => {
+    const art = el('article', 'cand');
+    art.setAttribute('aria-labelledby', 'cand-h-' + q.id);
+    const head = el('div', 'cand-head');
+    const lab = el('label', 'confirm');
+    const cb = el('input'); cb.type = 'checkbox'; cb.id = 'cb-' + q.id;
+    cb.checked = state.confirmed.has(q.id);
+    lab.append(cb, document.createTextNode('확인함'));
+    const title = el('span', 'qno-chip', `원문항 ${q.no}번`); title.id = 'cand-h-' + q.id;
+    head.append(lab, title, el('span', 'cand-idx', `후보 ${k + 1} · 원본 문단 ${q.paraFrom}~${q.paraTo}`));
+    head.append(el('span', 'chip', `수식 ${q.stats.eq}`), el('span', 'chip', `그림 ${q.stats.fig}`), el('span', 'chip', `표 ${q.stats.table}`));
+    const nBad = q.unsupported.length + q.eqProblems.length;
+    if (q.numberIssues.length) head.append(el('span', 'chip bad', '번호 확인 필요'));
+    if (nBad) head.append(el('span', 'chip warn', `변환 못 함 ${nBad}`));
+    const bigFigs = q.blocks.filter((b) => b.type === 'figure' && b.images.length);
+    if (bigFigs.length) {
+      const zl = el('label', 'zoom-opt');
+      const zc = el('input'); zc.type = 'checkbox';
+      zc.checked = state.zoom.get(q.id);
+      zc.addEventListener('change', () => state.zoom.set(q.id, zc.checked));
+      zl.append(zc, document.createTextNode('그림 확대 화면 넣기' + (bigFigs.some((b) => b.big) ? ' (큰 그림)' : '')));
+      head.append(zl);
+    }
+    art.append(head);
+    if (q.numberIssues.length || nBad) {
+      const ul = el('ul', 'cand-issues');
+      q.numberIssues.forEach((m) => ul.append(el('li', 'bad', m)));
+      q.unsupported.forEach((m) => ul.append(el('li', 'warn', '변환 못 함: ' + m)));
+      q.eqProblems.forEach((m) => ul.append(el('li', 'warn', '변환 못 함: ' + m)));
+      art.append(ul);
+    }
+    const body = el('div', 'cand-body');
+    const content = el('div', 'content');
+    q.blocks.forEach((b) => content.append(renderBlock(b, q, {imgMaxW: 900, imgMaxH: 260})));
+    body.append(content);
+    art.append(body);
+    const det = el('details', 'src');
+    det.append(el('summary', null, '수식 원문 보기 (한글 수식 스크립트 그대로)'));
+    let n = 0;
+    eachEq(q, (src) => { det.append(el('code', null, src)); n++; });
+    if (!n) det.append(el('p', null, '수식 없음'));
+    art.append(det);
+    const sync = () => {
+      if (cb.checked) state.confirmed.add(q.id); else state.confirmed.delete(q.id);
+      art.classList.toggle('checked', cb.checked);
+      updateCount();
+    };
+    cb.addEventListener('change', sync);
+    art.classList.toggle('checked', cb.checked);
+    art.classList.toggle('has-issue', q.numberIssues.length > 0);
+    list.append(art);
+  });
+  updateCount();
+}
+
+function updateCount() {
+  const n = state.confirmed.size;
+  $('sel-count').textContent = `확인한 문항 ${n}개 / ${DATA.questions.length}개`;
+  $('btn-make').disabled = n === 0;
+}
+
+$('btn-all').addEventListener('click', () => {
+  DATA.questions.forEach((q) => { state.confirmed.add(q.id); const cb = $('cb-' + q.id); cb.checked = true; cb.closest('.cand').classList.add('checked'); });
+  updateCount();
+});
+$('btn-none').addEventListener('click', () => {
+  state.confirmed.clear();
+  DATA.questions.forEach((q) => { const cb = $('cb-' + q.id); cb.checked = false; cb.closest('.cand').classList.remove('checked'); });
+  updateCount();
+});
+$('btn-make').addEventListener('click', () => { if (state.confirmed.size) openLesson(0); });
+
+/* ===================== 수업 화면 ===================== */
+const VW = 1600, CONTENT_W = 1472, BOARD_W = 820, CONTENT_H = 714;
+const FONT_STEPS = [28, 32, 36, 40, 44, 48, 56, 64];
+const L = {font: 3, board: false, masked: false, idx: 0, screens: [], qs: []};
+
+function contentWidth() { return L.board ? BOARD_W : CONTENT_W; }
+
+function fits(m) {
+  return m.scrollHeight <= CONTENT_H + 0.5 && m.scrollWidth <= contentWidth() + 0.5;
+}
+
+/* 문단을 낱말 단위 조각으로 (수식은 통째로 한 조각) */
+function atomsOf(b) {
+  const atoms = [];
+  for (const r of b.runs) {
+    if (r.t === 'text') {
+      for (const piece of r.v.match(/[^\s]+\s*|\s+/g) || []) atoms.push({t: 'text', v: piece});
+    } else atoms.push(r);
+  }
+  return atoms;
+}
+function joinAtoms(atoms) {
+  const runs = [];
+  for (const a of atoms) {
+    const last = runs[runs.length - 1];
+    if (a.t === 'text' && last && last.t === 'text') last.v += a.v; else runs.push({...a});
+  }
+  return runs;
+}
+
+/* 한 문항을 화면 여러 장으로 나눈다. 글자는 줄이지 않고, 넘치면 같은 원문항 번호로 이어보기 화면을 만든다. */
+function paginate(q) {
+  const m = $('measure');
+  m.className = 'content';
+  m.style.width = contentWidth() + 'px';
+  m.style.fontSize = FONT_STEPS[L.font] + 'px';
+  m.replaceChildren();
+  const pages = []; let cur = []; let overflow = false;
+  const close = () => {
+    while (cur.length && cur[cur.length - 1].type === 'gap') cur.pop();
+    if (cur.length) pages.push({blocks: cur, overflow});
+    cur = []; overflow = false; m.replaceChildren();
+  };
+  const queue = q.blocks.slice();
+  while (queue.length) {
+    const b = queue.shift();
+    if (b.type === 'gap' && !cur.length) continue;
+    const node = renderBlock(b, q);
+    m.append(node);
+    if (fits(m)) { cur.push(b); continue; }
+    m.removeChild(node);
+    // 그림은 문제와 같은 화면에 두는 게 좋다: 사진만 조금 줄여(높이 220 이상) 남은 자리에 들어가면 여기에 둔다
+    if (b.type === 'figure' && b.images.length && cur.length) {
+      let placed = false;
+      for (let h = 360; h >= 220; h -= 20) {
+        const nb = {...b, imgMaxH: h};
+        const probe = renderBlock(nb, q);
+        m.append(probe);
+        if (fits(m)) { cur.push(nb); placed = true; break; }
+        m.removeChild(probe);
+      }
+      if (placed) continue;
+    }
+    // 빈 화면에 통째로 들어가면 다음 화면으로 넘긴다
+    if (cur.length && b.type !== 'para') { close(); queue.unshift(b); continue; }
+    if (b.type === 'para') {
+      const atoms = atomsOf(b);
+      // 비어 있는 화면에서도 안 들어가는지 확인
+      if (cur.length) {
+        const saved = [...m.childNodes];
+        m.replaceChildren(renderBlock(b, q));
+        const alone = fits(m);
+        m.replaceChildren(...saved);
+        if (alone) { close(); queue.unshift(b); continue; }
+      }
+      // 들어가는 만큼만 이 화면에, 나머지는 이어보기 화면으로
+      let lo = 0, hi = atoms.length - 1;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        const probe = renderBlock({type: 'para', runs: joinAtoms(atoms.slice(0, mid)), cont: b.cont}, q);
+        m.append(probe);
+        const ok = fits(m);
+        m.removeChild(probe);
+        if (ok) lo = mid; else hi = mid - 1;
+      }
+      if (lo >= 1) {
+        cur.push({type: 'para', runs: joinAtoms(atoms.slice(0, lo)), cont: b.cont});
+        close();
+        queue.unshift({type: 'para', runs: joinAtoms(atoms.slice(lo)), cont: true});
+        continue;
+      }
+      if (cur.length) { close(); queue.unshift(b); continue; }
+    }
+    // 그림 덩어리가 빈 화면에도 안 들어가면: 글자는 그대로 두고 사진만 줄여 맞춘다
+    if (b.type === 'figure' && b.images.length && !cur.length) {
+      let placed = false;
+      for (let h = 360; h >= 120; h -= 20) {
+        const nb = {...b, imgMaxH: h};
+        m.replaceChildren(renderBlock(nb, q));
+        if (fits(m)) { cur.push(nb); placed = true; break; }
+      }
+      if (placed) continue;
+      m.replaceChildren();
+    }
+    // 그래도 안 되면 글상자를 글 문단들과 그림으로 풀어 이어보기로 나눈다
+    if (b.type === 'figure' && b.texts.length && !cur.length) {
+      queue.unshift(...b.texts.map((t) => ({type: 'para', runs: t})), {...b, texts: []});
+      continue;
+    }
+    // 빈 화면에도 안 들어가는 한 덩어리(아주 긴 수식·큰 표): 숨기지 않고 스크롤 + 경고
+    cur.push(b); overflow = true; close();
+  }
+  close();
+  return pages;
+}
+
+function buildScreens() {
+  const screens = [];
+  for (const q of L.qs) {
+    const pages = paginate(q);
+    pages.forEach((p, i) => screens.push({q, kind: 'problem', part: i + 1, parts: pages.length, blocks: p.blocks, overflow: p.overflow}));
+    if (state.zoom.get(q.id)) {
+      const figs = q.blocks.filter((b) => b.type === 'figure' && b.images.length);
+      figs.forEach((f, i) => screens.push({q, kind: 'zoom', fig: f, figNo: i + 1, figs: figs.length}));
+    }
+  }
+  return screens;
+}
+
+function relayout(keep) {
+  const cur = L.screens[L.idx];
+  L.screens = buildScreens();
+  let idx = 0;
+  if (keep && cur) {
+    idx = L.screens.findIndex((s) => s.q.id === cur.q.id && s.kind === cur.kind && (s.kind === 'zoom' ? s.figNo === cur.figNo : true));
+    if (idx < 0) idx = L.screens.findIndex((s) => s.q.id === cur.q.id);
+    if (cur.kind === 'problem' && idx >= 0) {
+      const ratio = (cur.part - 1) / cur.parts;
+      const same = L.screens.filter((s) => s.q.id === cur.q.id && s.kind === 'problem');
+      idx += Math.min(same.length - 1, Math.floor(ratio * same.length));
+    }
+  }
+  L.idx = Math.max(0, idx);
+  showScreen();
+}
+
+function showScreen() {
+  const s = L.screens[L.idx];
+  const stage = $('stage');
+  const slide = el('div', 'slide');
+  slide.setAttribute('role', 'group');
+  const top = el('div', 'slide-top');
+  top.append(el('span', 'qno', `원문항 ${s.q.no}번`));
+  if (s.kind === 'problem' && s.parts > 1) top.append(el('span', 'part', `이어보기 ${s.part}/${s.parts}`));
+  if (s.kind === 'zoom') top.append(el('span', 'part zoom', '그림 확대' + (s.figs > 1 ? ` ${s.figNo}/${s.figs}` : '')));
+  const body = el('div', 'slide-body');
+  const content = el('div', 'slide-content content' + (s.overflow ? ' overflow' : ''));
+  content.style.width = contentWidth() + 'px';
+  content.style.fontSize = FONT_STEPS[L.font] + 'px';
+  if (s.kind === 'problem') s.blocks.forEach((b) => content.append(renderBlock(b, s.q)));
+  else {
+    const z = el('div', 'zoom-fig');
+    for (const tp of s.fig.texts) { const p = el('div', 'p'); renderRuns(tp, p, s.q); z.append(p); }
+    // 글상자 글의 높이를 재고 남은 높이에 그림을 가득 맞춘다(그림만 키우고 글자는 그대로)
+    const m = $('measure'); m.className = 'content'; m.style.width = contentWidth() + 'px'; m.style.fontSize = FONT_STEPS[L.font] + 'px';
+    m.replaceChildren(z.cloneNode(true));
+    const used = m.scrollHeight; m.replaceChildren();
+    const n = s.fig.images.length;
+    const availH = Math.max(120, (CONTENT_H - used - 12 * (n + 1)) / n);
+    for (const key of s.fig.images) z.append(makeImg(key, `원문항 ${s.q.no}번 그림 확대 (원본 그림 그대로)`, contentWidth(), availH));
+    content.append(z);
+  }
+  if (s.overflow) { content.tabIndex = 0; content.setAttribute('aria-label', '넘치는 내용 — 스크롤해서 보세요'); }
+  body.append(content);
+  if (L.board) body.append(el('div', 'board', '판서 공간'));
+  const foot = el('div', 'slide-foot');
+  foot.append(el('span', 'screen-no', `화면 ${L.idx + 1} / ${L.screens.length}`));
+  slide.append(top, body, foot);
+  if (s.overflow) slide.append(el('div', 'overflow-note', '이 덩어리는 한 화면보다 커요 — 스크롤하거나 글자를 줄여 보세요'));
+  if (L.masked) {
+    const mk = el('div', 'mask');
+    mk.append(el('div', null, '잠깐 가렸어요'), el('small', null, 'B 또는 Esc 로 다시 보기'));
+    slide.append(mk);
+  }
+  slide.setAttribute('aria-label', L.masked ? '가려진 화면' : `화면 ${L.idx + 1}, 원문항 ${s.q.no}번` + (s.kind === 'zoom' ? ' 그림 확대' : s.parts > 1 ? ` 이어보기 ${s.part}/${s.parts}` : ''));
+  stage.replaceChildren(slide);
+  $('l-pos').textContent = `화면 ${L.idx + 1}/${L.screens.length} · 원문항 ${s.q.no}번`;
+  $('l-font').textContent = `글자 ${Math.round(FONT_STEPS[L.font] / 40 * 100)}%`;
+  $('l-prev').disabled = L.idx === 0;
+  $('l-next').disabled = L.idx === L.screens.length - 1;
+  $('l-smaller').disabled = L.font === 0;
+  $('l-bigger').disabled = L.font === FONT_STEPS.length - 1;
+  $('l-board').setAttribute('aria-pressed', String(L.board));
+  $('l-mask').setAttribute('aria-pressed', String(L.masked));
+  fitStage();
+}
+
+function fitStage() {
+  const wrap = $('stageWrap');
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if (!w || !h) return;
+  const s = Math.min(w / VW, h / 900);
+  const st = $('stage');
+  st.style.transform = `translate(${(w - VW * s) / 2}px, ${(h - 900 * s) / 2}px) scale(${s})`;
+}
+
+function go(d) {
+  const n = Math.min(L.screens.length - 1, Math.max(0, L.idx + d));
+  if (n !== L.idx) { L.idx = n; showScreen(); }
+}
+
+function openLesson(startIdx) {
+  L.qs = DATA.questions.filter((q) => state.confirmed.has(q.id));
+  $('review').hidden = true;
+  $('lesson').hidden = false;
+  $('l-title').textContent = DATA.meta.sourceName + ` · 확인한 문항 ${L.qs.length}개`;
+  L.idx = startIdx || 0;
+  L.screens = buildScreens();
+  showScreen();
+  $('l-next').focus();
+}
+
+function closeLesson() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  $('lesson').hidden = true;
+  $('review').hidden = false;
+  $('btn-make').focus();
+}
+
+/* 전체화면: 브라우저가 거부하면 그 사실을 화면에 남긴다 */
+function setFsState(text, bad) {
+  const s = $('fs-state'); s.textContent = text; s.classList.toggle('bad', !!bad);
+}
+async function toggleFullscreen() {
+  const target = $('lesson');
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    try { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* 무시 */ }
+    return;
+  }
+  const req = target.requestFullscreen || target.webkitRequestFullscreen;
+  if (!req) { setFsState('전체화면 안 됨: 이 브라우저가 지원하지 않아요 (F11 또는 브라우저 메뉴 사용)', true); return; }
+  if (document.fullscreenEnabled === false) { setFsState('전체화면 거부됨: 이 창에서는 전체화면이 막혀 있어요 — F11 또는 브라우저 메뉴를 써 보세요', true); return; }
+  setFsState('전체화면 요청 중…', false);
+  const isOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  // 브라우저가 아무 말 없이 무시하는 경우도 있어 1.5초 뒤 실제 상태를 확인한다
+  const watchdog = setTimeout(() => {
+    if (!isOn()) setFsState('전체화면이 켜지지 않았어요(브라우저가 응답하지 않음) — F11 또는 브라우저 메뉴를 써 보세요', true);
+  }, 1500);
+  try {
+    const p = req.call(target);
+    if (p && p.then) await p;
+  } catch (e) {
+    clearTimeout(watchdog);
+    setFsState(`전체화면 거부됨(${e && e.name ? e.name : '알 수 없음'}) — F11 또는 브라우저 메뉴를 써 보세요`, true);
+  }
+}
+function onFsChange() {
+  const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  $('l-fs').setAttribute('aria-pressed', String(on));
+  $('l-fs').textContent = on ? '전체화면 끄기' : '전체화면';
+  setFsState(on ? '전체화면 켜짐 (Esc 로 끄기)' : '전체화면 아님', false);
+  requestAnimationFrame(fitStage);
+}
+document.addEventListener('fullscreenchange', onFsChange);
+document.addEventListener('webkitfullscreenchange', onFsChange);
+document.addEventListener('fullscreenerror', () => setFsState('전체화면 거부됨 — F11 또는 브라우저 메뉴를 써 보세요', true));
+
+function setFont(d) {
+  const n = Math.min(FONT_STEPS.length - 1, Math.max(0, L.font + d));
+  if (n !== L.font) { L.font = n; relayout(true); }
+}
+function toggleBoard() { L.board = !L.board; relayout(true); }
+function toggleMask() { L.masked = !L.masked; showScreen(); }
+
+$('l-prev').addEventListener('click', () => go(-1));
+$('l-next').addEventListener('click', () => go(1));
+$('l-smaller').addEventListener('click', () => setFont(-1));
+$('l-bigger').addEventListener('click', () => setFont(1));
+$('l-board').addEventListener('click', toggleBoard);
+$('l-mask').addEventListener('click', toggleMask);
+$('l-fs').addEventListener('click', toggleFullscreen);
+$('l-back').addEventListener('click', closeLesson);
+$('l-help').addEventListener('click', () => $('help').showModal());
+$('l-save').addEventListener('click', saveLesson);
+
+document.addEventListener('keydown', (e) => {
+  if ($('lesson').hidden || $('help').open) return;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  const onControl = /^(BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY|A)$/.test(tag);
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'PageDown') { e.preventDefault(); go(1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(-1); }
+  else if (k === ' ' && !onControl) { e.preventDefault(); go(e.shiftKey ? -1 : 1); }
+  else if (k === 'Home') { e.preventDefault(); L.idx = 0; showScreen(); }
+  else if (k === 'End') { e.preventDefault(); L.idx = L.screens.length - 1; showScreen(); }
+  else if (k === '+' || k === '=') { e.preventDefault(); setFont(1); }
+  else if (k === '-' || k === '_') { e.preventDefault(); setFont(-1); }
+  else if (k === 'w' || k === 'W') { e.preventDefault(); toggleBoard(); }
+  else if (k === 'b' || k === 'B' || k === '.') { e.preventDefault(); toggleMask(); }
+  else if (k === 'f' || k === 'F') { e.preventDefault(); toggleFullscreen(); }
+  else if (k === 'Escape') {
+    if (L.masked) { e.preventDefault(); toggleMask(); }
+    else if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); }
+  }
+});
+
+if (window.ResizeObserver) new ResizeObserver(fitStage).observe($('stageWrap'));
+window.addEventListener('resize', fitStage);
+
+/* 확인한 문항만 담은 수업 화면 HTML 내려받기 (서버로 보내지 않음, 브라우저 안에서 파일 생성) */
+function saveLesson() {
+  const qs = DATA.questions.filter((q) => state.confirmed.has(q.id)).map((q) => {
+    const c = {...q}; delete c.eqProblems; c.zoomOn = !!state.zoom.get(q.id); return c;
+  });
+  const keys = new Set();
+  qs.forEach((q) => q.blocks.forEach((b) => b.type === 'figure' && b.images.forEach((k) => keys.add(k))));
+  const ids = new Set(qs.map((q) => q.id));
+  const out = {
+    ...DATA, mode: 'lesson',
+    meta: {...DATA.meta, exportedAt: new Date().toLocaleString('ko-KR')},
+    questions: qs,
+    unsupported: DATA.unsupported.filter((u) => ids.has(u.qid)),
+    images: Object.fromEntries([...keys].map((k) => [k, DATA.images[k]])),
+  };
+  const json = JSON.stringify(out).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+  const open = '<script type="application/json" id="hwp-data">';
+  const a = PRISTINE.indexOf(open), b = PRISTINE.indexOf('</' + 'script>', a);
+  if (a < 0 || b < 0) { setFsState('저장 실패: 문서 구조를 찾지 못했어요', true); return; }
+  const html = PRISTINE.slice(0, a + open.length) + json + PRISTINE.slice(b);
+  const blob = new Blob([html], {type: 'text/html;charset=utf-8'});
+  const link = el('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = DATA.meta.sourceName.replace(/\.[^.]+$/, '') + `_수업화면_${qs.length}문항.html`;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}
+
+/* ===================== 시작 ===================== */
+async function boot() {
+await preloadImages();
+analyseEquations();
+for (const k of IMG_FAIL) {
+  for (const q of DATA.questions) {
+    if (q.blocks.some((b) => b.type === 'figure' && b.images.includes(k))) EQ_REPORT.fail.push({no: q.no, qid: q.id, what: `그림 ${k} 를 브라우저가 열지 못함`});
+  }
+}
+for (const q of DATA.questions) {
+  state.zoom.set(q.id, DATA.mode === 'lesson' ? !!q.zoomOn : q.blocks.some((b) => b.type === 'figure' && b.big));
+  if (DATA.mode === 'lesson') state.confirmed.add(q.id);
+}
+buildReview();
+const start = () => {
+  if (DATA.mode === 'lesson') openLesson(0);
+  else $('review').hidden = false;
+};
+if (document.fonts && document.fonts.ready) await document.fonts.ready;
+start();
+}
+boot();
+</script>
+</body>
+</html>
