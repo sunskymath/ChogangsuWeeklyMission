@@ -1,4 +1,4 @@
-"""[예시 문항] 공개용 페이지 winter1/index.html 을 만든다.
+"""[예시 문항] 공개용 수업 화면 winter1/index.html 을 만든다(검토 화면 없이 바로 수업 화면이 열림).
 
     python make_demo.py      (Pillow 필요: 그래프 그림을 그릴 때만 씀)
 
@@ -101,9 +101,11 @@ def main():
         b = ml.Builder(doc(paras), tmp)
         qs = b.build("dot")
     check = ml.number_check(qs)
+    for q in qs:
+        q["zoomOn"] = any(x["type"] == "figure" and x["big"] for x in q["blocks"])
     data = {
-        "mode": "review",
-        "meta": {"sourceName": "예시 문항 5개 (직접 지은 문항, 실제 시험지 아님)", "example": True,
+        "mode": "lesson",
+        "meta": {"sourceName": "한 문제 한 장면 · 직접 지은 예시 문항 5개", "example": True,
                  "generatedAt": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
                  "pattern": "dot", "patternLabel": "글자 번호 '1. 2. 3.'",
                  "patternCounts": {k: len(ml.find_starts(paras, k)) for k in ("endnote", "dot", "paren", "circled")}},

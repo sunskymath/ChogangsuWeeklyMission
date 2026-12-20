@@ -930,11 +930,12 @@ function openLesson(startIdx) {
   L.qs = DATA.questions.filter((q) => state.confirmed.has(q.id));
   $('review').hidden = true;
   $('lesson').hidden = false;
-  $('l-title').textContent = DATA.meta.sourceName + ` · 확인한 문항 ${L.qs.length}개`;
+  $('l-title').textContent = DATA.meta.sourceName + (DATA.meta.example ? '' : ` · 확인한 문항 ${L.qs.length}개`);
+  $('l-back').hidden = DATA.mode === 'lesson';   // 저장·공개용 파일은 수업 화면만 보인다
   L.idx = startIdx || 0;
   L.screens = buildScreens();
   showScreen();
-  $('l-next').focus();
+  if (DATA.mode !== 'lesson') $('l-next').focus();
 }
 
 function closeLesson() {
