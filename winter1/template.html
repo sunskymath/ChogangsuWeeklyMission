@@ -105,6 +105,7 @@
   /* ---------- 문항 내용(검토·수업 공통) ---------- */
   .content{font-size:40px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
   .content .p{white-space:pre-wrap;tab-size:3;margin:0 0 .25em}
+  .content .choices.wrap{display:flex;flex-wrap:wrap;align-items:center;column-gap:1.6em}
   .content .gap{height:.45em}
   .content .cont-mark{color:var(--accent);font-weight:700}
   .content table.htbl{border-collapse:collapse;margin:.2em 0 .4em}
@@ -547,6 +548,11 @@ function renderBlock(b, q, opt) {
     if (!b.runs.length) p.append(document.createTextNode('\u00a0'));
     return p;
   }
+  if (b.type === 'choices') {
+    const d = el('div', 'choices' + (b.wrap ? ' wrap' : ''));
+    b.blocks.forEach((x) => d.append(renderBlock(x, q, opt)));
+    return d;
+  }
   if (b.type === 'table') {
     const t = el('table', 'htbl' + (b.boxed ? ' boxed' : ''));
     const rows = new Map();
@@ -777,6 +783,21 @@ function joinAtoms(atoms) {
   return runs;
 }
 
+/* 이어진 보기 줄(①…⑤)을 한 묶음으로 만든다 -> 보기가 두 화면으로 갈라지지 않는다 */
+function groupChoices(blocks) {
+  const out = [];
+  const lead = (b) => (b.type === 'para' && b.runs[0] && b.runs[0].t === 'text' ? (b.runs[0].v.trim()[0] || '') : '');
+  const isChoice = (c) => /[\u2460-\u2473\u2776-\u2793]/.test(c);
+  const isFirst = (c) => /[\u2460\u2776\u2780\u278A]/.test(c);
+  for (const b of blocks) {
+    const c = lead(b), last = out[out.length - 1];
+    if (isChoice(c) && !isFirst(c) && last && last.type === 'choices') last.blocks.push(b);
+    else if (isFirst(c)) out.push({type: 'choices', blocks: [b]});
+    else out.push(b);
+  }
+  return out;
+}
+
 /* 한 화면보다 큰 상자를 [이 화면에 들어가는 상자, 나머지 상자]로 나눈다. 못 나누면 null */
 function splitTable(b, ok) {
   const big = b.cells.reduce((x, c) => (c.paras.length > x.paras.length ? c : x));
@@ -805,7 +826,7 @@ function paginate(q) {
     if (cur.length) pages.push({blocks: cur, overflow});
     cur = []; overflow = false; m.replaceChildren();
   };
-  const queue = q.blocks.slice();
+  const queue = groupChoices(q.blocks);
   while (queue.length) {
     const b = queue.shift();
     if (b.type === 'gap' && !cur.length) continue;
@@ -854,6 +875,15 @@ function paginate(q) {
         continue;
       }
       if (cur.length) { close(); queue.unshift(b); continue; }
+    }
+    // 보기 묶음이 빈 화면에도 안 들어가면: 글자는 그대로 두고 옆으로 늘어놓아 본다. 그래도 안 되면 줄마다 나눈다
+    if (b.type === 'choices' && !cur.length) {
+      const nb = {...b, wrap: true};
+      m.replaceChildren(renderBlock(nb, q));
+      if (fits(m)) { cur.push(nb); continue; }
+      m.replaceChildren();
+      queue.unshift(...b.blocks);
+      continue;
     }
     // 그림 덩어리가 빈 화면에도 안 들어가면: 글자는 그대로 두고 사진만 줄여 맞춘다
     if (b.type === 'figure' && b.images.length && !cur.length) {
