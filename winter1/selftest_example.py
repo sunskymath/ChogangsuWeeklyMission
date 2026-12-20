@@ -8,6 +8,7 @@
 """
 import json
 import os
+import re
 
 import make_lesson as ml
 
@@ -95,7 +96,8 @@ def main():
     payload = (json.dumps(data, ensure_ascii=False)
                .replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
     check("JSON 안에 </script> 가 그대로 남지 않음", "</script>" not in payload and "<" not in payload)
-    tpl = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
+    tpl = ml.load_template()
+    check("바깥 주소에서 불러오는 파일 없음", not re.search(r"url\((?!data:)|<link|src=.?https?:", tpl.split("<script>")[0]))
     os.makedirs(os.path.join(HERE, "output"), exist_ok=True)
     out = os.path.join(HERE, "output", "_예시_자체검사.html")
     with open(out, "w", encoding="utf-8") as f:

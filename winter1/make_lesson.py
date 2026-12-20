@@ -98,6 +98,32 @@ def find_starts(paras, kind):
     return starts
 
 
+def load_template():
+    """template.html 에 KaTeX(수식 조판)와 글꼴을 통째로 넣어 돌려준다 -> 인터넷 없이 열리는 한 파일."""
+    def read(*p):
+        with open(os.path.join(HERE, *p), encoding="utf-8") as f:
+            return f.read()
+
+    def face(m):
+        n = re.search(r"fonts/(KaTeX_[\w-]+\.woff2)", m.group(0)).group(1)
+        path = os.path.join(HERE, "vendor", "katex", "fonts", n)
+        if not os.path.exists(path):   # 쓰지 않는 글꼴(필기체 등)은 넣지 않는다
+            return ""
+        with open(path, "rb") as f:
+            url = "data:font/woff2;base64," + base64.b64encode(f.read()).decode()
+        return re.sub(r"src:[^;}]+", lambda _: f'src:url({url}) format("woff2")', m.group(0))
+
+    css = re.sub(r"@font-face\{[^}]*\}", face, read("vendor", "katex", "katex.min.css"))
+    js = read("vendor", "katex", "katex.min.js")
+    assert "</script" not in js and "<!--" not in js and "url(fonts/" not in css
+    tpl = read("template.html")
+    for mark, body in (("/*__KATEX_CSS__*/", css), ("/*__KATEX_JS__*/", js)):
+        assert tpl.count(mark) == 1
+        tpl = tpl.replace(mark, body)
+    assert tpl.count("__HWP_DATA__") == 1
+    return tpl
+
+
 def is_blank(p):
     return not any(r["t"] not in ("text", "note") or (r["t"] == "text" and r["v"].strip()) for r in p["runs"])
 
@@ -392,10 +418,8 @@ def main():
     }
     payload = (json.dumps(data, ensure_ascii=False)
                .replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
-    with open(os.path.join(HERE, "template.html"), encoding="utf-8") as f:
-        tpl = f.read()
+    tpl = load_template()
     marker = "__HWP_DATA__"
-    assert tpl.count(marker) == 1
     out_dir = os.path.join(HERE, "output")
     os.makedirs(out_dir, exist_ok=True)
     out = os.path.join(out_dir, f"{safe}_한문제한장면.html")

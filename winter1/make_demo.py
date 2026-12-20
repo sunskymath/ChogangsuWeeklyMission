@@ -114,9 +114,7 @@ def main():
     }
     payload = (json.dumps(data, ensure_ascii=False)
                .replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
-    with open(os.path.join(HERE, "template.html"), encoding="utf-8") as f:
-        tpl = f.read()
-    assert tpl.count("__HWP_DATA__") == 1
+    tpl = ml.load_template()
     os.makedirs(os.path.join(HERE, "output"), exist_ok=True)
     out = os.path.join(HERE, "output", "예시문항.html")
     with open(out, "w", encoding="utf-8", newline="\n") as f:

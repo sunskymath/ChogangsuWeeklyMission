@@ -4,14 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <!--
   초강스 에듀테크 LAB · 2027 윈터 주간미션 1회차 · 한 문제 한 장면
   - make_lesson.py 가 한글(HWP) 복사본에서 꺼낸 내용을 아래 hwp-data 에 넣어 만든 파일입니다.
   - 인터넷·CDN 없이 열립니다(CSP 로 외부 요청 차단). 파일 내용은 textContent/DOM API 로만 화면에 넣습니다.
-  - 화면의 수식은 한글 수식 스크립트 원문을 HTML로 '보여 주기'만 한 것이며, 편집 가능한 한글 수식으로 변환한 것이 아닙니다.
+  - 수식 조판: KaTeX 0.16.47 (https://katex.org, MIT License, Copyright (c) 2013-2020 Khan Academy and other contributors)를 파일 안에 넣었습니다.
+  - 화면의 수식은 한글 수식 스크립트 원문을 LaTeX 모양으로 '보여 주기'만 한 것이며, 편집 가능한 한글 수식으로 변환한 것이 아닙니다.
 -->
 <title>한 문제 한 장면</title>
+<style>/*__KATEX_CSS__*/</style>
 <style>
   :root{
     --ink:#1B1A2E; --soft:#55536F; --paper:#F3F3F8; --card:#FFFFFF; --line:#DDDCEA;
@@ -118,39 +120,10 @@
   .unsup{font-family:var(--ui);font-size:.55em;font-weight:700;color:var(--warn);background:var(--warn-soft);border:1px solid var(--warn);border-radius:6px;padding:0 .4em;vertical-align:middle;white-space:nowrap}
 
   /* 수식 보기(한글 수식 원문을 화면에 보여 주기만 함) */
-  .eq{font-family:var(--math)}
-  .eq .i{font-style:italic}
-  .eq .r{font-style:normal}
-  .eq .b{font-weight:700}
-  .eq .op{margin:0 .18em}
-  .eq .sp1{padding-left:.17em}   /* inline 이라 f′ 사이에서 줄이 바뀌지 않는다 */
-  .eq .sp2{padding-left:.33em}
-  .eq sup,.eq sub{font-size:.62em;line-height:0}
-  .eq .fn{margin:0 .12em 0 .08em}
-  .eq .bigop{white-space:nowrap}
-  .eq .bigop.side{display:inline-flex;align-items:center;vertical-align:middle;margin-right:.12em}
-  .eq .bigop.side>.r{font-size:1.55em;line-height:1}
-  .eq .bigop.side>.lims{display:inline-flex;flex-direction:column;justify-content:space-between;align-self:stretch;font-size:.6em;line-height:1.1;min-height:2.9em}
-  .eq .bigop.side>.lims>.up{margin-left:.25em}
-  .eq .bigop.stack{display:inline-grid;justify-items:center;vertical-align:middle;line-height:1.1}
-  .eq .bigop.stack>.r{grid-row:2}
-  .eq .bigop.stack>.lims{display:contents}
-  .eq .bigop.stack .up{grid-row:1;font-size:.6em}
-  .eq .bigop.stack .dn{grid-row:3;font-size:.6em}
-  .eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.86em;margin:0 .08em}
-  .eq .frac>span{display:block;padding:0 .12em;white-space:nowrap}
-  .eq .frac>.num{border-bottom:.07em solid currentColor}
-  .eq .sqrt{white-space:nowrap}
-  .eq .sqrt .idx{font-size:.55em;vertical-align:.9em;margin-right:-.25em}
-  .eq .sqrt .sign{font-family:var(--math);font-style:normal}
-  .eq .sqrt .rad{border-top:.07em solid currentColor;padding:0 .08em}
-  .eq .over{border-top:.07em solid currentColor}
-  .eq .acc{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;line-height:1}
-  .eq .acc .mark{font-size:.6em;line-height:.6}
-  .eq .cases{display:inline-flex;align-items:center;vertical-align:middle}
-  .eq .cases .brace{font-weight:300;line-height:1;margin-right:.1em}
-  .eq .cases .rows{display:inline-grid;grid-template-columns:auto auto;column-gap:.8em}
-  .eq .bad-ch{font-family:var(--ui);font-style:normal;font-size:.6em;color:var(--warn);border:1px dashed var(--warn);border-radius:4px;padding:0 .2em;vertical-align:middle}
+  .eq .katex{font-size:1.12em}
+  .eq .katex-html>.base:has(.mfrac,.op-symbol){margin-top:.16em;margin-bottom:.16em}   /* 분수·적분이 위아래 줄과 붙지 않게 */
+  .glue{white-space:nowrap}
+  .eq .katex .hangul_fallback,.eq .katex .cjk_fallback{font-family:var(--ui)}
   .eq-raw{font-family:Consolas,monospace;font-size:.7em;background:var(--warn-soft);color:var(--warn);border:1px dashed var(--warn);border-radius:6px;padding:0 .3em}
 
   @media (max-width:640px){
@@ -191,7 +164,7 @@
 
   <section class="card" aria-labelledby="h-chg">
     <h2 id="h-chg">원문은 그대로, 화면 표시만 달라진 곳</h2>
-    <p class="notice">화면의 수식은 한글 수식 스크립트 원문을 HTML로 <strong>보여 주기만</strong> 한 것이에요. 편집 가능한 한글 수식으로 바꾼 것이 아니며, “수식 변환 성공”이 아닙니다. 각 문항의 「수식 원문 보기」에서 원문과 대조할 수 있어요.</p>
+    <p class="notice">화면의 수식은 한글 수식 스크립트 원문을 LaTeX 모양으로 <strong>보여 주기만</strong> 한 것이에요. 편집 가능한 한글 수식으로 바꾼 것이 아니며, “수식 변환 성공”이 아닙니다. 각 문항의 「수식 원문 보기」에서 원문과 대조할 수 있어요.</p>
     <div id="chg-list"></div>
     <h2 style="margin-top:1em">수업 화면에 넣지 않은 내용</h2>
     <div id="exc-list"></div>
@@ -253,6 +226,7 @@
 
 <div id="measure" aria-hidden="true"></div>
 
+<script>/*__KATEX_JS__*/</script>
 <script type="application/json" id="hwp-data">__HWP_DATA__</script>
 <script>
 'use strict';
@@ -269,28 +243,36 @@ function el(tag, cls, text) {
 }
 
 /* =====================================================================
-   한글 수식 스크립트 -> 화면 표시 (원문은 바꾸지 않음, DOM 으로만 그림)
+   한글 수식 스크립트 -> LaTeX -> KaTeX 조판 (원문은 바꾸지 않음, KaTeX가 DOM 으로 그림)
    모르는 명령이 있으면 억지로 그리지 않고 원문 스크립트를 그대로 보여 준다.
    ===================================================================== */
 const EQ = (() => {
-  const GREEK = {alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',zeta:'ζ',eta:'η',theta:'θ',iota:'ι',kappa:'κ',
-    lambda:'λ',mu:'μ',nu:'ν',xi:'ξ',pi:'π',rho:'ρ',sigma:'σ',tau:'τ',upsilon:'υ',phi:'φ',chi:'χ',psi:'ψ',omega:'ω',
-    GAMMA:'Γ',DELTA:'Δ',THETA:'Θ',LAMBDA:'Λ',XI:'Ξ',PI:'Π',SIGMA:'Σ',PHI:'Φ',PSI:'Ψ',OMEGA:'Ω'};
-  const REL = {leq:'≤',geq:'≥',neq:'≠',approx:'≈',equiv:'≡',sim:'∼',in:'∈',notin:'∉',subset:'⊂',supset:'⊃',
-    subseteq:'⊆',supseteq:'⊇',perp:'⊥',rarrow:'→',larrow:'←',lrarrow:'↔'};
-  const BIN = {times:'×',div:'÷',cdot:'·',circ:'∘',pm:'±',mp:'∓',cup:'∪',cap:'∩'};
-  const ORD = {therefore:'∴',because:'∵',inf:'∞',infinity:'∞',angle:'∠',triangle:'△',deg:'°',prime:'′',
-    emptyset:'∅',cdots:'⋯',ldots:'…',forall:'∀',exist:'∃',sum:'∑',int:'∫',prod:'∏'};
+  const GREEK = {alpha:'\\alpha ',beta:'\\beta ',gamma:'\\gamma ',delta:'\\delta ',epsilon:'\\varepsilon ',zeta:'\\zeta ',eta:'\\eta ',
+    theta:'\\theta ',iota:'\\iota ',kappa:'\\kappa ',lambda:'\\lambda ',mu:'\\mu ',nu:'\\nu ',xi:'\\xi ',pi:'\\pi ',rho:'\\rho ',
+    sigma:'\\sigma ',tau:'\\tau ',upsilon:'\\upsilon ',phi:'\\varphi ',chi:'\\chi ',psi:'\\psi ',omega:'\\omega ',
+    GAMMA:'\\Gamma ',DELTA:'\\Delta ',THETA:'\\Theta ',LAMBDA:'\\Lambda ',XI:'\\Xi ',PI:'\\Pi ',SIGMA:'\\Sigma ',PHI:'\\Phi ',PSI:'\\Psi ',OMEGA:'\\Omega '};
+  const REL = {leq:'\\leq ',geq:'\\geq ',neq:'\\neq ',approx:'\\approx ',equiv:'\\equiv ',sim:'\\sim ',in:'\\in ',notin:'\\notin ',
+    subset:'\\subset ',supset:'\\supset ',subseteq:'\\subseteq ',supseteq:'\\supseteq ',perp:'\\perp ',rarrow:'\\to ',larrow:'\\leftarrow ',lrarrow:'\\leftrightarrow '};
+  const BIN = {times:'\\times ',div:'\\div ',cdot:'\\cdot ',circ:'\\circ ',pm:'\\pm ',mp:'\\mp ',cup:'\\cup ',cap:'\\cap '};
+  const ORD = {therefore:'\\therefore ',because:'\\because ',inf:'\\infty ',infinity:'\\infty ',angle:'\\angle ',triangle:'\\triangle ',
+    deg:'\\degree ',prime:'{}^{\\prime}',emptyset:'\\varnothing ',cdots:'\\cdots ',ldots:'\\ldots ',forall:'\\forall ',exist:'\\exists ',
+    sum:'\\sum ',int:'\\int ',prod:'\\prod '};
   const FUNCS = new Set(['sin','cos','tan','csc','sec','cot','log','ln','exp','lim','max','min','det','gcd','lcm','mod',
     'arcsin','arccos','arctan','sinh','cosh','tanh']);
-  const ACC = {bar:'‾', vec:'→', hat:'^', dot:'·', tilde:'~'};
+  const OPNAME = new Set(['lcm','mod']);   // LaTeX 기본 명령이 없는 함수 이름
+  const ACC = {bar:'overline', vec:'vec', hat:'hat', dot:'dot', tilde:'tilde'};
   const DELIM_WORD = {lbrace:'{',rbrace:'}',langle:'⟨',rangle:'⟩',lfloor:'⌊',rfloor:'⌋',lceil:'⌈',rceil:'⌉',
     lbrack:'[',rbrack:']'};
+  const DELIM = {'(':['(','('], ')':[')',')'], '[':['[','['], ']':[']',']'], '{':['\\{','\\{'], '}':['\\}','\\}'], '|':['\\lvert ','\\rvert '],
+    '⟨':['\\langle ','\\langle '], '⟩':['\\rangle ','\\rangle '], '⌊':['\\lfloor ','\\lfloor '], '⌋':['\\rfloor ','\\rfloor '],
+    '⌈':['\\lceil ','\\lceil '], '⌉':['\\rceil ','\\rceil '], '/':['/','/'], '':['','']};
   const UNSUP = new Set(['atop','matrix','pmatrix','bmatrix','dmatrix','pile','lpile','rpile','eqalign','choose',
     'binom','under','box','not','dyad','acute','grave','check','arch','ddot','oint','dint','tint','smallsum',
     'smallprod','bigcup','bigcap','coprod','buildrel','rel','color','size','overline','underline','ital','sup','sub',
     'from','to']);
-  const OPCH = new Set(['+','-','=','<','>','±','×','÷']);
+  const OPCH = {'+':'+','-':'-','=':'=','<':'<','>':'>','±':'\\pm ','×':'\\times ','÷':'\\div ','≤':'\\leq ','≥':'\\geq ','≠':'\\neq ','→':'\\to '};
+  const TEXT_ESC = {'\\':'\\textbackslash{}','{':'\\{','}':'\\}','$':'\\$','%':'\\%','#':'\\#','&':'\\&','_':'\\_','^':'\\textasciicircum{}','~':'\\textasciitilde{}'};
+  const text = (s) => '\\text{' + s.replace(/[\\{}$%#&_^~]/g, (c) => TEXT_ESC[c]) + '}';
 
   function tokenize(s) {
     const t = []; let i = 0;
@@ -309,58 +291,80 @@ const EQ = (() => {
 
   class Fatal extends Error {}
 
+  /* 한글 수식 스크립트 -> LaTeX 문자열. 파일 글자는 모두 이스케이프하므로 파일이 LaTeX 명령을 넣을 수 없다. */
+  function toLatex(script) {
+    const ctx = {t: tokenize(script), i: 0, used: new Map(), bad: [], row: false, int: false,
+      arrow: script.includes('->')};
+    ctx.use = (k, d) => ctx.used.set(k + '\u0000' + d, (ctx.used.get(k + '\u0000' + d) || 0) + 1);
+    const s = seq(ctx, {font:'i'}, '');
+    if (ctx.i < ctx.t.length) throw new Fatal('짝이 맞지 않는 } 가 있음');
+    return {latex: s, used: ctx.used, bad: ctx.bad};
+  }
+
+  const cache = new Map();
   function render(script) {
-    const ctx = {t: tokenize(script), i: 0, used: new Map(), bad: []};
-    const use = (k, d) => ctx.used.set(k + '\u0000' + d, (ctx.used.get(k + '\u0000' + d) || 0) + 1);
-    ctx.use = use;
-    let node;
+    let r = cache.get(script);
+    if (!r) { r = draw(script); cache.set(script, r); }
+    return {...r, node: r.node.cloneNode(true)};
+  }
+  function draw(script) {
     try {
-      node = seq(ctx, false, {font:'i'}, false);
-      if (ctx.i < ctx.t.length) throw new Fatal('짝이 맞지 않는 } 가 있음');
+      const r = toLatex(script);
+      const node = el('span', 'eq');
+      if (r.latex.trim()) {
+        try { katex.render('\\displaystyle ' + r.latex, node, {throwOnError: true, trust: false, strict: 'ignore', maxExpand: 100}); }
+        catch (e) { throw new Fatal('LaTeX 조판 실패: ' + e.message); }
+      }
+      if (r.bad.length) node.title = '한글 프로그램 전용 문자라 원래 모양을 알 수 없어 표시하지 못한 글자가 있어요';
+      return {node, ok: true, latex: r.latex, used: r.used, bad: r.bad};
     } catch (e) {
       if (!(e instanceof Fatal)) throw e;
       const raw = el('span', 'eq-raw', script);
       raw.title = '수식 원문(화면 표시 못 함): ' + e.message;
       return {node: raw, ok: false, reason: e.message, used: new Map(), bad: []};
     }
-    const wrap = el('span', 'eq');
-    wrap.append(node);
-    return {node: wrap, ok: true, used: ctx.used, bad: ctx.bad};
   }
 
-  const peek = (ctx) => ctx.t[ctx.i];
+  const peek = (ctx, n) => ctx.t[ctx.i + (n || 0)];
   const isW = (tk, w) => tk && tk.k === 'w' && tk.v.toLowerCase() === w;
   const isC = (tk, c) => tk && tk.k === 'c' && tk.v === c;
+  const FONT = {rm:'r', it:'i', bold:'b'};
+  const fontOf = (tk) => (tk && tk.k === 'w' ? FONT[tk.v.toLowerCase()] : undefined);
 
-  function seq(ctx, inGroup, st0, rowMode) {
-    const st = {font: st0.font};
-    const out = el('span');
+  /* mode: '' 맨 바깥, 'group' { } 안, 'left' LEFT … RIGHT 안(글꼴 상태를 바깥과 함께 씀) */
+  function seq(ctx, st0, mode) {
+    const st = mode === 'left' ? st0 : {font: st0.font};
+    let out = []; const lines = [];
     while (ctx.i < ctx.t.length) {
       const tk = peek(ctx);
-      if (isC(tk, '}')) { if (inGroup) break; throw new Fatal('짝이 맞지 않는 } 가 있음'); }
-      if (rowMode && (isC(tk, '#') || isC(tk, '&'))) break;
-      if (isC(tk, '#')) { ctx.i++; out.append(el('br')); ctx.use('#', '줄바꿈'); continue; }
-      if (isC(tk, '&')) { ctx.i++; out.append(el('span', 'sp2')); ctx.use('&', '빈칸(맞춤 기호)'); continue; }
+      if (isC(tk, '}')) { if (mode) break; throw new Fatal('짝이 맞지 않는 } 가 있음'); }
+      if (mode === 'left' && isW(tk, 'right')) break;
+      if (isC(tk, '#') || isC(tk, '&')) {
+        if (ctx.row || mode === 'left') break;
+        ctx.i++;
+        if (tk.v === '&') { out.push('\\;'); ctx.use('&', '빈칸(맞춤 기호)'); continue; }
+        if (ctx.i < ctx.t.length && !isC(peek(ctx), '}')) { lines.push(out.join('')); out = []; ctx.use('#', '줄바꿈'); }
+        else ctx.use('# (맨 끝)', '뒤에 글이 없는 줄바꿈이라 생략');
+        continue;
+      }
       if (tk.k === 'w') {
-        const lw = tk.v.toLowerCase();
-        const font = {rm:'r', it:'i', bold:'b'}[lw];
+        const font = fontOf(tk);
         if (font) { ctx.i++; st.font = font; ctx.use(tk.v, '글꼴(바로/기울임/굵게) 바꾸기'); continue; }
         // 'rmA', 'itn' 처럼 글꼴 명령이 붙어 쓰인 경우만 나눔
         const m = /^(rm|it)(.+)$/i.exec(tk.v);
-        if (m && !known(lw)) { ctx.t.splice(ctx.i, 1, {k:'w', v:m[1]}, {k:'w', v:m[2]}); continue; }
+        if (m && !known(tk.v.toLowerCase())) { ctx.t.splice(ctx.i, 1, {k:'w', v:m[1]}, {k:'w', v:m[2]}); continue; }
+        if (ctx.int && st.font === 'i' && /^d[a-z]$/.test(tk.v) && out.length) { out.push('\\,'); ctx.use(tk.v + ' (적분)', '앞에 좁은 빈칸'); }
       }
       let a = scripted(ctx, st);
       while (isW(peek(ctx), 'over')) {
         ctx.i++; ctx.use('over', '분수 모양');
-        const b = scripted(ctx, st);
-        const f = el('span', 'frac');
-        const n = el('span', 'num'); n.append(a);
-        const d = el('span', 'den'); d.append(b);
-        f.append(n, d); a = f;
+        a = `\\frac{${a}}{${scripted(ctx, st)}}`;
       }
-      out.append(a);
+      out.push(a);
     }
-    return out;
+    if (!lines.length) return out.join('');
+    lines.push(out.join(''));
+    return '\\begin{array}{l}' + lines.map((s) => '\\displaystyle ' + s).join('\\\\') + '\\end{array}';
   }
 
   function known(lw) {
@@ -368,150 +372,208 @@ const EQ = (() => {
       ['over','root','sqrt','of','left','right','cases','rm','it','bold'].includes(lw);
   }
 
+  /* 글자 + 위/아래 첨자 + 프라임 */
   function scripted(ctx, st) {
     let base = atom(ctx, st);
-    while (isC(peek(ctx), '^') || isC(peek(ctx), '_')) {
-      const up = peek(ctx).v === '^'; ctx.i++;
-      ctx.use(up ? '^' : '_', up ? '위 첨자' : '아래 첨자');
-      const s = el(up ? 'sup' : 'sub');
-      s.append(atom(ctx, st));
-      const big = base.dataset.big;
-      if (big) {  // 적분·합 기호는 첨자를 위아래로, lim 은 바로 아래에 둔다
-        let box = base.querySelector(':scope > .lims');
-        if (!box) { box = el('span', 'lims'); box.append(el('span', 'up'), el('span', 'dn'));
-          const w = el('span', 'bigop ' + big); w.dataset.big = big; w.append(base, box); delete base.dataset.big; base = w; }
-        box.querySelector(up ? '.up' : '.dn').append(...s.childNodes);
-        continue;
+    const op = ctx.kind === 'op', group = ctx.kind === 'group';
+    let sup = null, sub = null, primes = '';
+    const emit = () => {
+      if (sup === null && sub === null && !primes) return base;
+      const b = op ? base + '{}' : group || !base ? `{${base}}` : base;   // 연산 기호 뒤의 첨자는 다음 글자의 왼쪽 첨자
+      return b + (sub === null ? '' : `_{${sub}}`) + (sup === null && !primes ? '' : `^{${primes}${sup || ''}}`);
+    };
+    for (;;) {
+      let n = 0;
+      while (isC(peek(ctx, n), '`')) n++;
+      const pr = peek(ctx, n);
+      if (base && !op && sup === null && (isC(pr, "'") || isC(pr, '′') || isW(pr, 'prime'))) {   // f`' -> f′
+        if (n) ctx.use("`'", '프라임 앞 좁은 빈칸은 조판이 대신함');
+        ctx.i += n + 1; primes += '\\prime '; continue;
       }
-      const w = el('span'); w.append(base, s); base = w;
+      n = 0;
+      while (fontOf(peek(ctx, n))) n++;
+      const sc = peek(ctx, n);
+      if (!isC(sc, '^') && !isC(sc, '_')) break;
+      for (; n; n--) { st.font = fontOf(peek(ctx)); ctx.use(peek(ctx).v, '글꼴(바로/기울임/굵게) 바꾸기'); ctx.i++; }
+      const up = sc.v === '^'; ctx.i++;
+      ctx.use(sc.v, up ? '위 첨자' : '아래 첨자');
+      const s = atom(ctx, st);
+      if (up ? sup !== null : sub !== null) { base = `{${emit()}}`; sup = sub = null; primes = ''; }
+      if (up) sup = s; else sub = s;
     }
-    return base;
+    return emit();
   }
 
-  function txt(v, font) { return el('span', font, v); }
+  const letters = (v, font) => (font === 'r' ? `\\mathrm{${v}}` : font === 'b' ? `\\mathbf{${v}}` : v);
 
+  const uniCache = new Map();
+  function unicode(ch) {   // KaTeX가 아는 수학 기호면 그대로, 아니면(한글 등) 글자로
+    if (!uniCache.has(ch)) {
+      let s = text(ch);
+      try { katex.renderToString(ch, {strict: 'error'}); s = ch + ' '; } catch (e) { /* 글자로 둔다 */ }
+      uniCache.set(ch, s);
+    }
+    return uniCache.get(ch);
+  }
+
+  /* 한 덩어리. ctx.kind 에 종류를 남긴다: op(연산·관계·쉼표·여는 괄호) / group({ } 묶음) / ord */
   function atom(ctx, st) {
+    const s = atomIn(ctx, st);
+    if (typeof s === 'string') { ctx.kind = 'ord'; return s; }
+    ctx.kind = s[1]; return s[0];
+  }
+
+  function delim(ctx, v) {
+    const d = peek(ctx);
+    if (!d) throw new Fatal(v + ' 뒤에 괄호가 없음');
+    ctx.i++;
+    if (d.k === 'c' && d.v === '.') return '';
+    if (d.k === 'c' && d.v in DELIM) return d.v;
+    if (d.k === 'w' && DELIM_WORD[d.v.toLowerCase()]) return DELIM_WORD[d.v.toLowerCase()];
+    throw new Fatal(v + ' 뒤 괄호를 알 수 없음');
+  }
+
+  function atomIn(ctx, st) {
     const tk = peek(ctx);
-    if (!tk) return el('span');
-    if (isC(tk, '^') || isC(tk, '_')) return el('span'); // 앞 글자 없는 첨자(예: 왼쪽 아래 첨자)
+    if (!tk || isC(tk, '^') || isC(tk, '_') || isC(tk, '}') || isC(tk, '#') || isC(tk, '&')) return '';
     if (isC(tk, '{')) {
       ctx.i++;
-      const g = seq(ctx, true, st, false);
+      const row = ctx.row; ctx.row = false;
+      const g = seq(ctx, st, 'group');
+      ctx.row = row;
       if (!isC(peek(ctx), '}')) throw new Fatal('{ 의 짝 } 이 없음');
       ctx.i++;
-      return g;
+      return [g, 'group'];
     }
-    if (isC(tk, '}') || isC(tk, '#') || isC(tk, '&')) return el('span');
     ctx.i++;
-    if (tk.k === 'n') return txt(tk.v, 'r');
-    if (tk.k === 'q') { ctx.use('"…"', '따옴표 안 글자 그대로'); return txt(tk.v, 'r'); }
+    if (tk.k === 'n') return letters(tk.v, st.font === 'b' ? 'b' : 'i');
+    if (tk.k === 'q') { ctx.use('"…"', '따옴표 안 글자 그대로'); return text(tk.v); }
     if (tk.k === 'c') {
       const v = tk.v;
-      if (v === '`') { ctx.use('`', '좁은 빈칸'); return el('span', 'sp1'); }
-      if (v === '~') { ctx.use('~', '빈칸'); return el('span', 'sp2'); }
-      if (v === '->') { ctx.use('->', '→'); return opNode('→'); }
+      if (v === '`') { ctx.use('`', '좁은 빈칸'); return ['\\,', 'op']; }
+      if (v === '~') { ctx.use('~', '빈칸'); return ['\\;', 'op']; }
+      if (v === '->') { ctx.use('->', '→'); return ['\\to ', 'op']; }
+      if (v === ',') {   // LaTeX 쉼표에는 이미 좁은 빈칸이 있어, 바로 뒤의 ~ 는 좁은 빈칸 하나로
+        let sp = '';
+        if (isC(peek(ctx), '~')) { ctx.i++; sp = '\\,'; ctx.use('~', '빈칸'); }
+        return [',' + sp + '\\allowbreak ', 'op'];
+      }
+      if (v === "'" || v === '′') return '{}^{\\prime}';
       const cp = v.codePointAt(0);
       if ((cp >= 0xE000 && cp <= 0xF8FF) || cp < 0x20) {
         const code = 'U+' + cp.toString(16).toUpperCase().padStart(4, '0');
         ctx.bad.push(code + ' 문자(한글 전용 기호) — 화면에 표시 못 함');
-        const b = el('span', 'bad-ch', '?' + code);
-        b.title = '한글 프로그램 전용 문자 ' + code + ' — 원래 모양을 알 수 없어 표시하지 못했어요';
-        return b;
+        return `\\textcolor{#9A4A00}{\\boxed{\\text{\\footnotesize ?${code}}}}`;
       }
-      if (OPCH.has(v)) return opNode(v);
-      const s = txt(v, 'r');
-      if (v === ',') { const w = el('span'); w.append(s, el('wbr')); return w; }
-      return s;
+      if (v in OPCH) return [OPCH[v], 'op'];
+      if (v === '(' || v === '[') return [v, 'op'];
+      if (v === ':' && ctx.arrow) return ['\\colon ', 'op'];
+      if (v === '\\') return '\\backslash ';
+      if (v === '%' || v === '$') return '\\' + v;
+      if (v === '…') return '\\ldots ';
+      if (v === '⋯') return '\\cdots ';
+      return cp < 0x80 ? v : unicode(v);
     }
     // 낱말
     const v = tk.v, lw = v.toLowerCase();
     if (lw === 'sqrt' || lw === 'root') {
-      let idx = null;
+      let idx = '';
       if (lw === 'root') {
-        idx = atom(ctx, st);
+        idx = atom(ctx, st).replace(/^(\\[,;])+$/, '');
         if (!isW(peek(ctx), 'of')) throw new Fatal('root 뒤에 of 가 없음');
         ctx.i++;
       }
       ctx.use(v, '√ 모양');
-      const rad = atom(ctx, st);
-      const s = el('span', 'sqrt');
-      if (idx && idx.textContent.trim()) { const ix = el('span', 'idx'); ix.append(idx); s.append(ix); }
-      const r = el('span', 'rad'); r.append(rad);
-      s.append(el('span', 'sign', '√'), r);
-      return s;
+      return '\\sqrt' + (idx ? `[{${idx}}]` : '') + `{${atom(ctx, st)}}`;
     }
-    if (lw === 'left' || lw === 'right') {
-      const d = peek(ctx);
-      if (!d) throw new Fatal(v + ' 뒤에 괄호가 없음');
-      ctx.i++;
-      let ch;
-      if (d.k === 'c') ch = d.v === '.' ? '' : d.v;
-      else if (d.k === 'w' && DELIM_WORD[d.v.toLowerCase()]) ch = DELIM_WORD[d.v.toLowerCase()];
-      else throw new Fatal(v + ' 뒤 괄호를 알 수 없음');
-      ctx.use(v, '괄호(크기 자동 조절은 안 함)');
-      return txt(ch, 'r');
+    if (lw === 'right') { const d = delim(ctx, v); ctx.use(v, '괄호(짝이 없어 보통 크기)'); return DELIM[d][1]; }
+    if (lw === 'left') {
+      const d = delim(ctx, v);
+      const inner = seq(ctx, st, 'left');
+      if (!isW(peek(ctx), 'right')) { ctx.use(v, '괄호(짝이 없어 보통 크기)'); return DELIM[d][0] + inner; }
+      const rv = peek(ctx).v; ctx.i++;
+      const e = delim(ctx, rv);
+      ctx.use(v + ' … ' + rv, '괄호(안쪽 크기에 맞춤)');
+      if (!/\\(frac|int|sum|prod|sqrt|overline|begin|left)\b/.test(inner)) return DELIM[d][0] + inner + DELIM[e][1];
+      return `\\mathopen{}\\left${DELIM[d][0] || '.'}${inner}\\right${DELIM[e][1] || '.'}`;
     }
     if (lw in ACC) {
       ctx.use(v, lw === 'bar' ? '윗줄' : '글자 위 기호');
       const a = atom(ctx, st);
-      if (lw === 'bar') { const o = el('span', 'over'); o.append(a); return o; }
-      const w = el('span', 'acc'); w.append(el('span', 'mark', ACC[lw]), a); return w;
+      const wide = a.replace(/\\mathrm|[{}\s]/g, '').length > 1 && !/^\\[a-z]+ $/i.test(a);
+      const cmd = wide ? {vec:'overrightarrow', hat:'widehat', tilde:'widetilde'}[lw] || ACC[lw] : ACC[lw];
+      return `\\${cmd}{${a}}`;
     }
     if (lw === 'cases') {
       if (!isC(peek(ctx), '{')) throw new Fatal('cases 뒤에 { 가 없음');
       ctx.i++;
-      const rows = el('span', 'rows'); let nrows = 0;
+      const row = ctx.row; ctx.row = true;
+      const trim = (s) => s.replace(/^(\\[,;])+|(\\[,;])+$/g, '');   // 칸 맞춤용 빈칸은 조판이 대신함
+      const rows = [];
       for (;;) {
-        const c1 = seq(ctx, true, st, true);
-        let c2 = el('span');
-        if (isC(peek(ctx), '&')) { ctx.i++; c2 = seq(ctx, true, st, true); }
-        while (isC(peek(ctx), '&')) { ctx.i++; c2.append(el('span', 'sp2'), seq(ctx, true, st, true)); }
-        rows.append(wrapSpan(c1), wrapSpan(c2)); nrows++;
+        const cells = [trim(seq(ctx, st, 'group'))];
+        while (isC(peek(ctx), '&')) { ctx.i++; cells.push(trim(seq(ctx, st, 'group'))); }
+        rows.push('\\displaystyle ' + cells[0] + (cells.length > 1 ? '&\\displaystyle ' + cells.slice(1).join('\\;') : ''));
         if (isC(peek(ctx), '#')) { ctx.i++; continue; }
         if (isC(peek(ctx), '}')) { ctx.i++; break; }
         throw new Fatal('cases 의 } 가 없음');
       }
+      ctx.row = row;
       ctx.use(v, '여러 줄 묶음({ 모양)');
-      const c = el('span', 'cases');
-      const br = el('span', 'brace', '{'); br.style.fontSize = (1.1 * nrows) + 'em';
-      c.append(br, rows);
-      return c;
+      return '\\begin{cases}' + rows.join('\\\\') + '\\end{cases}';
     }
-    if (lw in REL) { ctx.use(v, REL[lw]); return opNode(REL[lw]); }
-    if (lw in BIN) { ctx.use(v, BIN[lw]); return opNode(BIN[lw]); }
-    if (lw in ORD) {
-      ctx.use(v, ORD[lw]);
-      const o = txt(ORD[lw], 'r');
-      if (lw === 'int') o.dataset.big = 'side';
-      if (lw === 'sum' || lw === 'prod') o.dataset.big = 'stack';
-      return o;
-    }
-    if (GREEK[v]) { ctx.use(v, GREEK[v]); return txt(GREEK[v], 'r'); }
-    if (FUNCS.has(v)) {
-      const o = txt(v, 'r fn');
-      if (v === 'lim') o.dataset.big = 'stack';
-      return o;
-    }
-    if (UNSUP.has(lw) || lw === 'of') throw new Fatal(`'${v}' 명령은 화면 표시를 지원하지 않음`);
+    const shown = (o) => ctx.use(v, SHOWN(o));
+    if (lw in REL) { shown(REL[lw]); return [REL[lw], 'op']; }
+    if (lw in BIN) { shown(BIN[lw]); return [BIN[lw], 'op']; }
+    if (lw in ORD) { shown(ORD[lw]); if (lw === 'int') ctx.int = true; return ORD[lw]; }
+    if (GREEK[v]) { shown(GREEK[v]); return GREEK[v]; }
+    if (FUNCS.has(v)) return OPNAME.has(v) ? `\\operatorname{${v}}` : `\\${v} `;
+    if (UNSUP.has(lw) || lw === 'of' || lw === 'over') throw new Fatal(`'${v}' 명령은 화면 표시를 지원하지 않음`);
     if (/^[a-z]{4,}$/.test(v)) throw new Fatal(`모르는 낱말 '${v}'`);
-    return txt(v, st.font);
+    return letters(v, st.font);
   }
+  const SHOWN = (tex) => 'LaTeX ' + tex.trim();
 
-  function wrapSpan(n) { const s = el('span'); s.append(n); return s; }
-  function opNode(ch) { const w = el('span'); w.append(el('span', 'op r', ch), el('wbr')); return w; }
-
-  return {render};
+  return {render, toLatex};
 })();
 
 /* ===================== 문항 내용 그리기 ===================== */
 const EQ_REPORT = {fail: [], used: new Map()};   // 수식 표시 결과 모으기 (검토 화면용)
 
 function renderRuns(runs, host, q) {
-  for (const r of runs) {
-    if (r.t === 'text') host.append(document.createTextNode(r.v));
-    else if (r.t === 'eq') host.append(EQ.render(r.v).node);
-    else if (r.t === 'unsupported') host.append(el('span', 'unsup', '[변환 못 함: ' + r.v + ']'));
-  }
+  const texts = runs.map((r) => (r.t === 'text' ? r.v : ''));
+  runs.forEach((r, i) => {
+    if (r.t === 'text') { if (texts[i]) host.append(document.createTextNode(texts[i])); return; }
+    if (r.t === 'unsupported') { host.append(el('span', 'unsup', '[변환 못 함: ' + r.v + ']')); return; }
+    if (r.t !== 'eq') return;
+    // 수식에 바로 붙은 조사·괄호가 다른 줄로 떨어지지 않게, 수식의 끝 조각과 함께 묶는다
+    const node = EQ.render(r.v).node;
+    const last = host.lastChild;
+    let open = '', tail = '';
+    if (last && last.nodeType === 3) { open = (/[(\[<‘“「]$/.exec(last.data) || [''])[0]; }
+    if (runs[i + 1] && runs[i + 1].t === 'text') tail = (/^\S{1,12}(?=\s|$)/.exec(texts[i + 1]) || [''])[0];
+    const pieces = open || tail ? splitEq(node) : null;   // splitEq 는 node 를 실제로 쪼갠다
+    if (!pieces) { host.append(node); return; }
+    if (open) last.data = last.data.slice(0, -open.length);
+    if (tail) texts[i + 1] = texts[i + 1].slice(tail.length);
+    const glue = (...x) => { const g = el('span', 'glue'); g.append(...x); return g; };
+    if (pieces.length === 1) { host.append(glue(open, pieces[0], tail)); return; }
+    const end = pieces.pop();
+    const start = open ? glue(open, pieces.shift()) : '';
+    host.append(start, ...pieces, tail ? glue(end, tail) : end);
+  });
+}
+/* 조판된 수식을 줄이 바뀔 수 있는 조각(.base)마다 나눈다 */
+function splitEq(node) {
+  const html = node.querySelector('.katex-html');
+  if (!html) return null;
+  const bases = [...html.children];
+  return bases.map((b, k) => {
+    if (k === 0) return node;
+    const e = node.cloneNode(false), kx = html.parentNode.cloneNode(false), h = html.cloneNode(false);
+    h.append(b); kx.append(h); e.append(kx);
+    return e;
+  });
 }
 
 /* 그림은 미리 읽어 원래 크기를 알아 둔다 -> 화면 나누기 측정이 그림 로딩과 상관없이 정확해진다 */
@@ -1138,6 +1200,8 @@ function saveLesson() {
 
 /* ===================== 시작 ===================== */
 async function boot() {
+// 수식 글꼴을 먼저 읽어야 화면 나누기 측정이 정확하다
+if (document.fonts) await Promise.allSettled([...document.fonts].map((f) => f.load()));
 await preloadImages();
 analyseEquations();
 for (const k of IMG_FAIL) {
@@ -1154,7 +1218,6 @@ const start = () => {
   if (DATA.mode === 'lesson') openLesson(0);
   else $('review').hidden = false;
 };
-if (document.fonts && document.fonts.ready) await document.fonts.ready;
 start();
 }
 boot();
