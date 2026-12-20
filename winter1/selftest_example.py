@@ -64,7 +64,7 @@ def main():
     qs, c, b = run("dot", evil)
     data = {
         "mode": "review",
-        "meta": {"sourceName": "예시_자체검사(실제 파일 아님)", "hwpVersion": "예시", "sha256": "-", "originalUnchanged": True,
+        "meta": {"sourceName": "예시_자체검사(실제 파일 아님)", "hwpVersion": "예시", "example": True,
                  "generatedAt": "예시", "pattern": "dot", "patternLabel": "글자 번호 '1. 2. 3.' (예시)",
                  "patternCounts": {"endnote": 0, "dot": 2, "paren": 0, "circled": 0}},
         "questions": qs, "numberCheck": c, "unsupported": b.unsupported, "excluded": b.excluded,

@@ -581,9 +581,14 @@ function buildReview() {
   const info = $('file-info'); info.replaceChildren();
   const kv = (k, v) => { info.append(el('dt', null, k), el('dd', null, v)); };
   kv('파일', M.sourceName);
-  kv('형식', 'HWP ' + M.hwpVersion + ' (복사본에서 읽음)');
-  kv('원본 SHA-256', M.sha256);
-  kv('원본 그대로?', M.originalUnchanged ? '예 — 작업 전후 해시가 같아요' : '아니오 — 확인이 필요해요');
+  if (M.example) {
+    kv('종류', '예시 — 실제 한글(HWP) 파일에서 꺼낸 것이 아니라, 기능을 보여 주려고 직접 지은 문항이에요.');
+    kv('내 파일로 쓰려면', '내 PC에서 python make_lesson.py "원본.hwp" 를 실행하세요. 이 웹 페이지는 한글 파일을 받지도, 어디로 보내지도 않아요.');
+  } else {
+    kv('형식', 'HWP ' + M.hwpVersion + ' (복사본에서 읽음)');
+    kv('원본 SHA-256', M.sha256);
+    kv('원본 그대로?', M.originalUnchanged ? '예 — 작업 전후 해시가 같아요' : '아니오 — 확인이 필요해요');
+  }
 
   $('num-pattern').textContent = '문항 번호로 쓴 것: ' + M.patternLabel +
     ' · 다른 모양 개수: ' + Object.entries(M.patternCounts).map(([k, v]) => ({endnote:'미주', dot:'1.', paren:'1)', circled:'①'}[k] + ' ' + v + '개')).join(', ');
