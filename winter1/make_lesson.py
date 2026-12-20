@@ -2,6 +2,8 @@
 
 사용:
     python make_lesson.py <원본.hwp> [--pattern auto|endnote|dot|paren|circled]
+    python make_lesson.py <원본.hwp> --public index.html --title "보일 제목" [--only 1,2,5]
+        (검토를 마친 뒤) 검토 화면 없이 수업 화면만 열리는 공개용 파일을 하나 더 만든다.
 
 하는 일
  1. 원본의 SHA-256·크기·수정 시각을 기록하고 work/ 에 복사본을 만든다(원본은 읽기만 함).
@@ -38,7 +40,7 @@ PATTERNS = {
 
 MIME = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "gif": "image/gif", "bmp": "image/bmp"}
 BIG_FIG_MM = (45.0, 40.0)  # 원본에서 너비 45mm 이상 또는 높이 40mm 이상이면 '큰 그림' -> 확대 화면 추가
-ANSWER_BANNER = re.compile(r"정답\s*및\s*해설|빠른\s*정답")
+ANSWER_BANNER = re.compile(r"정답\s*[및과]\s*해설|빠른\s*정답")
 
 
 def file_fingerprint(path):
@@ -94,6 +96,36 @@ def find_starts(paras, kind):
                 num = CIRCLED[g] if kind == "circled" else int(g)
                 starts.append((i, num, m.group(0).strip()))
     return starts
+
+
+def is_blank(p):
+    return not any(r["t"] not in ("text", "note") or (r["t"] == "text" and r["v"].strip()) for r in p["runs"])
+
+
+def pull_back(paras, starts):
+    """미주가 문항 첫 줄이 아니라 뒤쪽 질문 줄에 달린 경우, 문항의 실제 첫 문단을 찾는다.
+
+    미주 문단 바로 위로 빈 문단 없이 이어진 글·표·그림은 이 문항의 앞부분(조건·지문)으로 본다.
+    빈 문단이나 앞 문항의 보기(①…)를 만나면 멈춘다. 앞 문항의 미주 문단까지 이어져 있으면
+    경계를 알 수 없으므로 옮기지 않는다. 반환: [(시작 문단, 미주 문단, 번호, 표시)]
+    """
+    out, prev = [], -1
+    for i0, num, label in starts:
+        j, sure = i0, True
+        while j - 1 >= 0:
+            k = j - 1
+            if k == prev:
+                sure = False
+                break
+            if is_blank(paras[k]) or PATTERNS["circled"][0].match(lead_text(paras[k]["runs"])):
+                break
+            if prev < 0:  # 첫 문항 앞의 글은 제목·안내문일 수 있어 옮기지 않는다
+                sure = False
+                break
+            j = k
+        out.append((j if sure else i0, i0, num, label))
+        prev = i0
+    return out
 
 
 def number_check(qs):
@@ -189,6 +221,14 @@ class Builder:
                         self.bad(q, x["v"])
                 paras.append(runs)
             cells.append({"row": c["row"], "col": c["col"], "cs": max(1, c["cs"]), "rs": max(1, c["rs"]), "paras": paras})
+        # 글이 든 칸이 행마다 하나뿐이고 나머지가 대부분 빈 칸인 표(<보기> 테두리 장식)는 빈 칸을 빼고 상자 하나로 보여 준다
+        full = [c for c in cells if any(x["t"] != "text" or x["v"].strip() for p in c["paras"] for x in p)]
+        if 1 <= len(full) <= 2 and len(full) * 2 < len(cells) and len({c["row"] for c in full}) == len(full) \
+                and not any(x["t"] in ("figure", "table") for c in r["cells"] for p in c["paras"] for x in p["runs"]):
+            key = "상자 테두리를 꾸미는 빈 칸 생략"
+            self.changes[key] = self.changes.get(key, 0) + len(cells) - len(full)
+            full = [{**c, "row": i, "col": 0, "cs": 1, "rs": 1} for i, c in enumerate(full)]
+            return {"type": "table", "cells": full, "boxed": True}
         return {"type": "table", "cells": cells}
 
     def bad(self, q, what):
@@ -238,12 +278,19 @@ class Builder:
         if starts and any(all_text(p).strip() for p in paras[:starts[0][0]]):
             self.excluded.append({"what": "첫 문항 앞의 글(제목·안내문 등)", "count": 1})
 
+        starts = pull_back(paras, starts) if kind == "endnote" else [(i, i, n, s) for i, n, s in starts]
         qs = []
-        for k, (i0, num, label) in enumerate(starts):
+        for k, (i0, mark, num, label) in enumerate(starts):
             i1 = starts[k + 1][0] if k + 1 < len(starts) else len(paras)
             q = {"id": k + 1, "no": num, "label": label, "paraFrom": i0 + 1, "paraTo": i1,
-                 "blocks": [], "unsupported": []}
+                 "blocks": [], "unsupported": [], "pulled": mark - i0}
             for i in range(i0, i1):
+                # 마지막 문항 뒤, 새 쪽에서 시작하는 글 없는 그림(정답·해설 머리 배너 등)
+                if (k == len(starts) - 1 and i > mark and paras[i]["brk"] & 4 and is_blank(paras[i - 1])
+                        and not any(all_text(p).strip() or any(r["t"] == "eq" for r in p["runs"]) for p in paras[i:])):
+                    self.excluded.append({"what": f"마지막 {num}번 문항 뒤, 새 쪽에 있는 글 없는 그림(문단 {i + 1}) — 문항이 아닌 것으로 보고 뺌(확인 필요)", "count": 1})
+                    q["paraTo"] = i
+                    break
                 if ANSWER_BANNER.search(re.sub(r"\s", "", all_text(paras[i]))) and i > i0:
                     self.excluded.append({"what": f"'정답 및 해설' 머리 부분(문단 {i + 1}부터 끝까지, {num}번 문항 뒤)", "count": 1})
                     q["paraTo"] = i
@@ -282,6 +329,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source")
     ap.add_argument("--pattern", default="auto", choices=["auto", "endnote", "dot", "paren", "circled"])
+    ap.add_argument("--public", metavar="파일", help="수업 화면만 열리는 공개용 HTML도 만든다")
+    ap.add_argument("--title", help="공개용 화면에 보일 제목(원본 파일 이름 대신)")
+    ap.add_argument("--only", help="공개용에 넣을 원문항 번호(예: 1,2,5). 없으면 모두")
     args = ap.parse_args()
 
     src = os.path.abspath(args.source)
@@ -351,6 +401,23 @@ def main():
     out = os.path.join(out_dir, f"{safe}_한문제한장면.html")
     with open(out, "w", encoding="utf-8") as f:
         f.write(tpl.replace(marker, payload))
+    if args.public:
+        if not args.title:
+            sys.exit("--public 에는 --title 이 필요합니다(원본 파일 이름이 공개되지 않도록).")
+        want = {int(x) for x in args.only.split(",")} if args.only else {q["no"] for q in qs}
+        pub_qs = [{**q, "zoomOn": any(x["type"] == "figure" and x["big"] for x in q["blocks"])} for q in qs if q["no"] in want]
+        used = {n for q in pub_qs for x in q["blocks"] if x["type"] == "figure" for n in x["images"]}
+        ids = {q["id"] for q in pub_qs}
+        pub = {**data, "mode": "lesson", "questions": pub_qs,
+               # 원본 파일 이름·해시는 공개 파일에 넣지 않는다
+               "meta": {"sourceName": args.title, "public": True, "generatedAt": data["meta"]["generatedAt"],
+                        "pattern": kind, "patternLabel": kind_label, "patternCounts": counts},
+               "unsupported": [u for u in b.unsupported if u["qid"] in ids],
+               "images": {k: v for k, v in b.images.items() if k in used}}
+        with open(args.public, "w", encoding="utf-8", newline="\n") as f:
+            f.write(tpl.replace(marker, json.dumps(pub, ensure_ascii=False).replace("<", "\\u003c")
+                                .replace(">", "\\u003e").replace("&", "\\u0026")))
+        print(f"공개용: {os.path.abspath(args.public)} / 문항 {[q['no'] for q in pub_qs]}")
     with open(os.path.join(work, "report.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in data.items() if k != "images"} | {"before": before, "after": after},
                   f, ensure_ascii=False, indent=1)
@@ -363,6 +430,7 @@ def main():
     print(f"번호 패턴: {kind_label} / 패턴별 개수 {counts}")
     print(f"문항 후보 {len(qs)}개: {check['sequence']}")
     print(f"번호 검사: 빠진 {check['missing']} / 겹친 {check['duplicates']} / 거꾸로 {[(r['prev'], r['next']) for r in check['reversed']]}")
+    print(f"앞 문단까지 시작점을 옮긴 문항(미주가 질문 줄에 있음): {[q['no'] for q in qs if q['pulled']]}")
     print(f"변환 못 함 {len(b.unsupported)}건:")
     for u in b.unsupported:
         print(f"  - {u['no']}번: {u['what']}")

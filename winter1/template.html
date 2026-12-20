@@ -109,6 +109,8 @@
   .content .cont-mark{color:var(--accent);font-weight:700}
   .content table.htbl{border-collapse:collapse;margin:.2em 0 .4em}
   .content table.htbl td{border:2px solid #77758F;padding:.15em .5em;vertical-align:top}
+  .content table.htbl.boxed{border:2px solid #77758F}
+  .content table.htbl.boxed td{border:0}
   .content figure.fig{margin:.2em 0 .4em;display:flex;flex-direction:column;align-items:center;gap:.2em}
   .content figure.fig.boxed{border:2px solid #77758F;border-radius:6px;padding:.3em .6em;align-items:stretch}
   .content figure.fig img{max-width:100%;height:auto;align-self:center}
@@ -120,9 +122,20 @@
   .eq .r{font-style:normal}
   .eq .b{font-weight:700}
   .eq .op{margin:0 .18em}
-  .eq .sp1{display:inline-block;width:.17em}
-  .eq .sp2{display:inline-block;width:.33em}
+  .eq .sp1{padding-left:.17em}   /* inline 이라 f′ 사이에서 줄이 바뀌지 않는다 */
+  .eq .sp2{padding-left:.33em}
   .eq sup,.eq sub{font-size:.62em;line-height:0}
+  .eq .fn{margin:0 .12em 0 .08em}
+  .eq .bigop{white-space:nowrap}
+  .eq .bigop.side{display:inline-flex;align-items:center;vertical-align:middle;margin-right:.12em}
+  .eq .bigop.side>.r{font-size:1.55em;line-height:1}
+  .eq .bigop.side>.lims{display:inline-flex;flex-direction:column;justify-content:space-between;align-self:stretch;font-size:.6em;line-height:1.1;min-height:2.9em}
+  .eq .bigop.side>.lims>.up{margin-left:.25em}
+  .eq .bigop.stack{display:inline-grid;justify-items:center;vertical-align:middle;line-height:1.1}
+  .eq .bigop.stack>.r{grid-row:2}
+  .eq .bigop.stack>.lims{display:contents}
+  .eq .bigop.stack .up{grid-row:1;font-size:.6em}
+  .eq .bigop.stack .dn{grid-row:3;font-size:.6em}
   .eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.86em;margin:0 .08em}
   .eq .frac>span{display:block;padding:0 .12em;white-space:nowrap}
   .eq .frac>.num{border-bottom:.07em solid currentColor}
@@ -361,6 +374,14 @@ const EQ = (() => {
       ctx.use(up ? '^' : '_', up ? '위 첨자' : '아래 첨자');
       const s = el(up ? 'sup' : 'sub');
       s.append(atom(ctx, st));
+      const big = base.dataset.big;
+      if (big) {  // 적분·합 기호는 첨자를 위아래로, lim 은 바로 아래에 둔다
+        let box = base.querySelector(':scope > .lims');
+        if (!box) { box = el('span', 'lims'); box.append(el('span', 'up'), el('span', 'dn'));
+          const w = el('span', 'bigop ' + big); w.dataset.big = big; w.append(base, box); delete base.dataset.big; base = w; }
+        box.querySelector(up ? '.up' : '.dn').append(...s.childNodes);
+        continue;
+      }
       const w = el('span'); w.append(base, s); base = w;
     }
     return base;
@@ -457,9 +478,19 @@ const EQ = (() => {
     }
     if (lw in REL) { ctx.use(v, REL[lw]); return opNode(REL[lw]); }
     if (lw in BIN) { ctx.use(v, BIN[lw]); return opNode(BIN[lw]); }
-    if (lw in ORD) { ctx.use(v, ORD[lw]); return txt(ORD[lw], 'r'); }
+    if (lw in ORD) {
+      ctx.use(v, ORD[lw]);
+      const o = txt(ORD[lw], 'r');
+      if (lw === 'int') o.dataset.big = 'side';
+      if (lw === 'sum' || lw === 'prod') o.dataset.big = 'stack';
+      return o;
+    }
     if (GREEK[v]) { ctx.use(v, GREEK[v]); return txt(GREEK[v], 'r'); }
-    if (FUNCS.has(v)) return txt(v, 'r');
+    if (FUNCS.has(v)) {
+      const o = txt(v, 'r fn');
+      if (v === 'lim') o.dataset.big = 'stack';
+      return o;
+    }
     if (UNSUP.has(lw) || lw === 'of') throw new Fatal(`'${v}' 명령은 화면 표시를 지원하지 않음`);
     if (/^[a-z]{4,}$/.test(v)) throw new Fatal(`모르는 낱말 '${v}'`);
     return txt(v, st.font);
@@ -517,7 +548,7 @@ function renderBlock(b, q, opt) {
     return p;
   }
   if (b.type === 'table') {
-    const t = el('table', 'htbl');
+    const t = el('table', 'htbl' + (b.boxed ? ' boxed' : ''));
     const rows = new Map();
     for (const c of b.cells) {
       if (!rows.has(c.row)) rows.set(c.row, []);
@@ -655,6 +686,7 @@ function buildReview() {
     head.append(lab, title, el('span', 'cand-idx', `후보 ${k + 1} · 원본 문단 ${q.paraFrom}~${q.paraTo}`));
     head.append(el('span', 'chip', `수식 ${q.stats.eq}`), el('span', 'chip', `그림 ${q.stats.fig}`), el('span', 'chip', `표 ${q.stats.table}`));
     const nBad = q.unsupported.length + q.eqProblems.length;
+    if (q.pulled) head.append(el('span', 'chip warn', `미주 앞 ${q.pulled}문단도 이 문항으로 묶음 — 확인`));
     if (q.numberIssues.length) head.append(el('span', 'chip bad', '번호 확인 필요'));
     if (nBad) head.append(el('span', 'chip warn', `변환 못 함 ${nBad}`));
     const bigFigs = q.blocks.filter((b) => b.type === 'figure' && b.images.length);
@@ -745,6 +777,21 @@ function joinAtoms(atoms) {
   return runs;
 }
 
+/* 한 화면보다 큰 상자를 [이 화면에 들어가는 상자, 나머지 상자]로 나눈다. 못 나누면 null */
+function splitTable(b, ok) {
+  const big = b.cells.reduce((x, c) => (c.paras.length > x.paras.length ? c : x));
+  const head = (paras) => ({...b, cells: b.cells.map((c) => (c === big ? {...c, paras} : c))});
+  const rest = (paras) => ({type: 'table', cells: [{...big, row: 0, col: 0, cs: 1, rs: 1, paras}]});
+  let n = big.paras.length - 1;
+  while (n > 0 && !ok(head(big.paras.slice(0, n)))) n--;
+  if (n > 0) return [head(big.paras.slice(0, n)), rest(big.paras.slice(n))];
+  const atoms = atomsOf({runs: big.paras[0]});   // 첫 문단 하나도 안 들어가면 낱말 단위로
+  let k = atoms.length - 1;
+  while (k > 0 && !ok(head([joinAtoms(atoms.slice(0, k))]))) k--;
+  if (k <= 0) return null;
+  return [head([joinAtoms(atoms.slice(0, k))]), rest([joinAtoms(atoms.slice(k)), ...big.paras.slice(1)])];
+}
+
 /* 한 문항을 화면 여러 장으로 나눈다. 글자는 줄이지 않고, 넘치면 같은 원문항 번호로 이어보기 화면을 만든다. */
 function paginate(q) {
   const m = $('measure');
@@ -818,6 +865,11 @@ function paginate(q) {
       }
       if (placed) continue;
       m.replaceChildren();
+    }
+    // 긴 상자(조건·보기)는 가장 긴 칸의 문단을 나눠 이어보기 상자로 만든다
+    if (b.type === 'table' && !cur.length) {
+      const parts = splitTable(b, (t) => { m.replaceChildren(renderBlock(t, q)); const ok = fits(m); m.replaceChildren(); return ok; });
+      if (parts) { cur.push(parts[0]); close(); queue.unshift(parts[1]); continue; }
     }
     // 그래도 안 되면 글상자를 글 문단들과 그림으로 풀어 이어보기로 나눈다
     if (b.type === 'figure' && b.texts.length && !cur.length) {
@@ -930,7 +982,7 @@ function openLesson(startIdx) {
   L.qs = DATA.questions.filter((q) => state.confirmed.has(q.id));
   $('review').hidden = true;
   $('lesson').hidden = false;
-  $('l-title').textContent = DATA.meta.sourceName + (DATA.meta.example ? '' : ` · 확인한 문항 ${L.qs.length}개`);
+  $('l-title').textContent = DATA.meta.sourceName + (DATA.meta.example || DATA.meta.public ? '' : ` · 확인한 문항 ${L.qs.length}개`);
   $('l-back').hidden = DATA.mode === 'lesson';   // 저장·공개용 파일은 수업 화면만 보인다
   L.idx = startIdx || 0;
   L.screens = buildScreens();

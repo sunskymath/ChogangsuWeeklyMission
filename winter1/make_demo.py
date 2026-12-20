@@ -1,4 +1,4 @@
-"""[예시 문항] 공개용 수업 화면 winter1/index.html 을 만든다(검토 화면 없이 바로 수업 화면이 열림).
+"""[예시 문항] 직접 지은 문항으로 수업 화면 output/예시문항.html 을 만든다(바로 수업 화면이 열림).
 
     python make_demo.py      (Pillow 필요: 그래프 그림을 그릴 때만 씀)
 
@@ -117,7 +117,8 @@ def main():
     with open(os.path.join(HERE, "template.html"), encoding="utf-8") as f:
         tpl = f.read()
     assert tpl.count("__HWP_DATA__") == 1
-    out = os.path.join(HERE, "index.html")
+    os.makedirs(os.path.join(HERE, "output"), exist_ok=True)
+    out = os.path.join(HERE, "output", "예시문항.html")
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(tpl.replace("__HWP_DATA__", payload))
     print("번호:", check["sequence"], "문제없음" if check["ok"] else "확인 필요", "/ 출력:", out)

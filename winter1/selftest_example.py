@@ -57,6 +57,28 @@ def main():
     qs, c, _ = run("circled", [P("① 가"), P("③ 다")])
     check("① 패턴: ② 빠짐", [q["no"] for q in qs] == [1, 3] and c["missing"] == [2])
 
+    # 2-1) 미주가 질문 줄(문항 뒤쪽)에 달린 경우: 앞의 조건 문단이 앞 문항에 붙지 않아야 함
+    def N(n):
+        return {"t": "note", "kind": "endnote", "num": n, "prefix": "", "suffix": ".", "paras": []}
+
+    def texts(q):
+        return "".join(r.get("v", "") for bl in q["blocks"] for r in bl.get("runs", []))
+
+    qs, c, b = run("endnote", [P(""), P("가 문제", N(1)), P("① 1"), P("② 2"), P(""), P("나 조건"), P("나 질문", N(2)), P("① 3"),
+                               P("다 조건"), P("다 질문", N(3)), P("⑤ 5"), P("")])
+    check("미주 앞 조건 문단은 뒤 문항으로", [texts(q) for q in qs] == ["가 문제① 1② 2", "나 조건나 질문① 3", "다 조건다 질문⑤ 5"])
+    qs, c, b = run("endnote", [P(N(1)), P("가 문제"), P("가 끝"), P(N(2)), P("나 문제")])
+    check("경계를 모르면 옮기지 않음", [texts(q) for q in qs] == ["가 문제가 끝", "나 문제"])
+
+    # 2-2) 장식용 빈 칸이 있는 <보기> 상자는 상자 하나로, 자료 표의 빈 칸은 그대로
+    def T(rows):
+        return {"t": "table", "cells": [{"row": i, "col": j, "cs": 1, "rs": 1, "paras": [P(v)]} for i, r in enumerate(rows) for j, v in enumerate(r)]}
+
+    qs, c, b = run("dot", [P("1. 상자", T([["", "보기", ""], ["", "ㄱ. 참", ""]])), P("2. 자료 표", T([["x", "1", "2"], ["y", "", "4"]]))])
+    tb = [bl for q in qs for bl in q["blocks"] if bl["type"] == "table"]
+    check("<보기> 상자는 글 칸만 남음", tb[0].get("boxed") and len(tb[0]["cells"]) == 2)
+    check("자료 표의 빈 칸은 유지", not tb[1].get("boxed") and len(tb[1]["cells"]) == 6)
+
     # 3) 이스케이프 예시: 글·수식에 HTML/스크립트
     evil = [P("1. <img src=x onerror=alert('글')> </script><script>alert(1)</script> & 문항"),
             P(EQ("<b>bold</b> over {</script>}")),
